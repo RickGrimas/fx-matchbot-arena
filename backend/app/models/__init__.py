@@ -1,5 +1,7 @@
 from app.models.base import Base
 from app.models.user import User
+from app.models.match import Match
+from app.models.rating_history import RatingHistory
 from app.models.ai_log import AILog
 from app.models.admin_user import AdminUser, AdminPermission, AdminAuditLog
 from app.models.spin_reward import SpinRewardSecret, SpinRewardDecoy
@@ -20,6 +22,8 @@ from app.models.system_telemetry import SystemTelemetryConfig
 __all__ = [
     "Base",
     "User",
+    "Match",
+    "RatingHistory",
     "AILog",
     "AdminUser",
     "AdminPermission",

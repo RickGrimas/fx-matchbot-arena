@@ -8,6 +8,7 @@ class User(Base):
     __tablename__ = "users"
     __table_args__ = (
         Index("ix_users_leaderboard", "is_banned", "is_bot", "coins"),
+        Index("ix_users_elo", "is_banned", "is_bot", "elo_rating"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
@@ -26,6 +27,30 @@ class User(Base):
     server: Mapped[str] = mapped_column(String(32), default="Yevropa")
     device: Mapped[str] = mapped_column(String(32), default="Telefon")
     play_style: Mapped[str] = mapped_column(String(32), default="Assaulter")
+
+    # ELO & Stats (Overall)
+    elo_rating: Mapped[float] = mapped_column(Float, default=0.0, index=True)
+    matches_played: Mapped[int] = mapped_column(Integer, default=0)
+    wins: Mapped[int] = mapped_column(Integer, default=0)
+    losses: Mapped[int] = mapped_column(Integer, default=0)
+
+    # Weapon-Specific 10-ball Rating & Match Stats (M416 & M24)
+    m416_elo: Mapped[float] = mapped_column(Float, default=0.0, index=True)
+    m416_matches: Mapped[int] = mapped_column(Integer, default=0)
+    m416_wins: Mapped[int] = mapped_column(Integer, default=0)
+    m416_losses: Mapped[int] = mapped_column(Integer, default=0)
+
+    m24_elo: Mapped[float] = mapped_column(Float, default=0.0, index=True)
+    m24_matches: Mapped[int] = mapped_column(Integer, default=0)
+    m24_wins: Mapped[int] = mapped_column(Integer, default=0)
+    m24_losses: Mapped[int] = mapped_column(Integer, default=0)
+
+    # Weekly Penalty Tracking (4-infraction limit per week)
+    weekly_penalties_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    weekly_penalties_reset_at: Mapped[datetime | None] = mapped_column(DateTime, default=None, nullable=True)
+
+    # Monthly FPS Change Cooldown Tracking (1 change per month limit)
+    fps_last_changed_at: Mapped[datetime | None] = mapped_column(DateTime, default=None, nullable=True)
     
     # Platform status
     role: Mapped[str] = mapped_column(String(16), default="user") # "user", "admin"
@@ -64,5 +89,21 @@ class User(Base):
         onupdate=datetime.utcnow
     )
 
+    @property
+    def fx_coins(self) -> int:
+        return self.coins
+
+    @fx_coins.setter
+    def fx_coins(self, value: int):
+        self.coins = value
+
+    @property
+    def matches_won(self) -> int:
+        return self.wins
+
+    @matches_won.setter
+    def matches_won(self, value: int):
+        self.wins = value
+
     def __repr__(self) -> str:
-        return f"<User id={self.id} telegram_id={self.telegram_id} phone={self.phone_number} pubg_id={self.pubg_id} coins={self.coins} lifetime={self.lifetime_coins}>"
+        return f"<User id={self.id} telegram_id={self.telegram_id} elo={self.elo_rating} coins={self.coins}>"
