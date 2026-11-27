@@ -44,10 +44,20 @@ def clean_url(url: Optional[str]) -> str:
 
 DEFAULT_BOT_MENU: List[Dict[str, Any]] = [
     {
+        "id": "btn_arena",
+        "text_uz": "⚔️ TDM Arena (1v1 Match & ELO)",
+        "text_ru": "⚔️ TDM Арена (1v1 Дуэли & ELO)",
+        "text_en": "⚔️ TDM Arena (1v1 Matches & ELO)",
+        "button_type": "action",
+        "payload": "arena",
+        "row": 0,
+        "is_active": True
+    },
+    {
         "id": "btn_play",
-        "text_uz": "🎮 FX ARENA (Mini App)",
-        "text_ru": "🎮 FX ARENA (Игра)",
-        "text_en": "🎮 FX ARENA (Play)",
+        "text_uz": "🎮 FX Mini App (3D Tanga & Spin)",
+        "text_ru": "🎮 FX Mini App (Монета & Спин)",
+        "text_en": "🎮 FX Mini App (Coin & Spin)",
         "button_type": "webapp",
         "payload": clean_url(settings.MINI_APP_URL or "https://fxtdm-frontend.onrender.com"),
         "row": 0,
@@ -465,6 +475,10 @@ class BotMenuService:
                     return (payload if payload else "play"), btn
 
         # 2. Semantic / Fuzzy keyword fallbacks for standard actions
+        # Arena / 1v1 Matches
+        if any(w in cleaned_text for w in ["tdm arena", "1v1 arena", "arena", "duel", "matchlar", "дуэли", "арена", "1v1 match", "jang", "1v1"]):
+            return "arena", None
+
         # Referrals / Invite Friends
         if any(w in cleaned_text for w in ["taklif", "referal", "referral", "пригласить", "реферал", "invite", "do'stlarni taklif"]):
             return "referrals", None

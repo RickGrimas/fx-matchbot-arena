@@ -11,6 +11,7 @@ from app.bot.locales import get_text, LOCALES
 from app.bot.keyboards import get_main_keyboard, async_get_main_keyboard, get_back_keyboard
 from app.db.session import AsyncSessionLocal
 from app.models.user import User
+from app.models.match import Match
 from app.services.bot_menu_service import bot_menu_service, clean_url
 from app.services.referral_service import referral_service
 from app.core.config import settings
@@ -67,6 +68,83 @@ PLAY_BUTTON_TEXTS = [
     "🎮 FX ARENA", "FX ARENA", "🎮 1v1 Arena (Play)", "🎮 1v1 Арена (Игра)",
     "🎮 1v1 Arena", "1v1 Arena", "O'ynash", "Играть", "Play"
 ]
+
+
+ARENA_BUTTON_TEXTS = [
+    "⚔️ TDM Arena (1v1 Match & ELO)", "⚔️ TDM Arena (1v1 Matchlar)", "⚔️ TDM Арена (1v1 Дуэли & ELO)",
+    "⚔️ TDM Arena (1v1 Matches & ELO)", "⚔️ TDM Arena", "TDM Arena", "1v1 Arena", "Duel", "Duellar"
+]
+
+
+@router.message(ActionFilter("arena"))
+@router.message(F.text.func(lambda t: bot_menu_service.match_action(t)[0] == "arena"))
+@router.message(F.text.in_(ARENA_BUTTON_TEXTS))
+@router.message(Command("arena"))
+async def handle_arena_menu(message: Message):
+    """Display 1v1 TDM Arena dashboard, active match status, and ELO ratings."""
+    async with AsyncSessionLocal() as session:
+        res_u = await session.execute(select(User).where(User.telegram_id == message.from_user.id))
+        user = res_u.scalar_one_or_none()
+
+        active_match = None
+        if user:
+            stmt_m = select(Match).where(
+                or_(Match.host_id == user.id, Match.guest_id == user.id),
+                Match.status.in_(["lobby", "in_progress", "verifying"])
+            ).order_by(Match.id.desc())
+            res_m = await session.execute(stmt_m)
+            active_match = res_m.scalar_one_or_none()
+
+    lang = user.language if user and user.language else "uz"
+    play_url = bot_menu_service.get_play_url()
+    arena_url = f"{play_url}#duel"
+
+    elo = round(float(user.elo_rating or 0.0), 1) if user else 0.0
+    matches = int(user.matches_played or 0) if user else 0
+    wins = int(user.wins or 0) if user else 0
+    losses = int(user.losses or 0) if user else 0
+    win_rate = round((wins / matches * 100), 1) if matches > 0 else 0.0
+    m416_elo = round(float(user.m416_elo or 0.0), 1) if user else 0.0
+    m24_elo = round(float(user.m24_elo or 0.0), 1) if user else 0.0
+
+    if active_match:
+        from app.services.matchmaking_service import matchmaking_service
+        detail = await matchmaking_service.get_match_detail(active_match.id, message.from_user.id)
+        rem_mins = (detail.remaining_seconds or 0) // 60 if detail else 0
+        rem_secs = (detail.remaining_seconds or 0) % 60 if detail else 0
+        opp_name = (detail.guest.in_game_name if detail.your_role == "host" else detail.host.in_game_name) if detail and detail.guest else "Kutilmoqda..."
+
+        text = (
+            f"⚔️ **TDM ARENA — SIZDA FAOL MATCH #{active_match.id} BOR!**\n\n"
+            f"📌 **Holat:** `{active_match.status.upper()}`\n"
+            f"👤 **Raqib:** {opp_name}\n"
+            f"🏠 **Xona (Room ID):** `{active_match.room_code or 'Kutilmoqda...'}`\n"
+            f"⏳ **Qolgan vaqt:** {rem_mins} daqiqa {rem_secs} soniya\n\n"
+            f"📸 **O'yin tugagach, yakuniy natija skrinshotini to'g'ridan-to'g'ri ushbu botga rasm qilib yuboring!** AI avtomatik tekshirib ball beradi."
+        )
+        inline_kb = InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="🎮 Arenaga Kirish (Live)", web_app=WebAppInfo(url=arena_url))],
+            [InlineKeyboardButton(text="🔍 Match Tafsilotlari", callback_data=f"match_detail_{active_match.id}")],
+            [InlineKeyboardButton(text="🤖 AI Murabbiy", callback_data="open_ai_coach")]
+        ])
+    else:
+        text = (
+            f"⚔️ **TDM ARENA — 1v1 KIBERSPORT MAYDONI**\n\n"
+            f"Bu yerda siz PUBG Mobile Warehouse xonalarida real raqiblar bilan 1v1 jang qilasiz, "
+            f"ELO reytingingizni ko'tarasiz va kiber-hakam AI nazorati ostida g'alaba qozonasiz!\n\n"
+            f"📊 **Sizning Reyting Statistikalaringiz:**\n"
+            f"🎖️ **Umumiy ELO:** `{elo}` Ball\n"
+            f"🎯 **M416 ELO:** `{m416_elo}` Ball | **M24 ELO:** `{m24_elo}` Ball\n"
+            f"🎮 **O'yinlar:** {matches} ta | 🏆 **G'alabalar:** {wins} ta ({win_rate}%)\n\n"
+            f"🚀 **Raqib qidirish yoki xona ochish uchun pastdagi tugmani bosing!**"
+        )
+        inline_kb = InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="⚔️ 1v1 Arenaga Kirish (Play)", web_app=WebAppInfo(url=arena_url))],
+            [InlineKeyboardButton(text="🤖 AI Murabbiy Maslahati", callback_data="open_ai_coach")],
+            [InlineKeyboardButton(text="🏆 Global ELO Reyting", callback_data="open_leaderboard")]
+        ])
+
+    await message.answer(text, reply_markup=inline_kb, parse_mode="Markdown")
 
 
 @router.message(ActionFilter("profile"))

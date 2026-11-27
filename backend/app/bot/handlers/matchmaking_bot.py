@@ -1,9 +1,16 @@
+import io
+import base64
 import logging
 from aiogram import Router, F
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
-from aiogram.types import Message, InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
+from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
+from sqlalchemy import select, or_
 
+from app.db.session import AsyncSessionLocal
+from app.models.user import User
+from app.models.match import Match
+from app.services.matchmaking_service import matchmaking_service
 from app.services.bot_menu_service import bot_menu_service
 from app.bot.utils import get_user_language
 
@@ -14,143 +21,198 @@ router = Router()
 
 @router.message(Command("match"))
 async def handle_match_info(message: Message):
-    """
-    Handle legacy /match command by guiding user to the V2 Mini App ecosystem.
-    (1v1 duels and ELO have been permanently superseded by 3D Tapper, Gacha & Tasks).
-    """
-    lang = await get_user_language(message.from_user.id)
+    """Check current active match info, opponent details, Anti-Cheat code, and countdown timer."""
+    async with AsyncSessionLocal() as session:
+        res_u = await session.execute(select(User).where(User.telegram_id == message.from_user.id))
+        user = res_u.scalar_one_or_none()
+        if not user:
+            await message.answer("Siz hali ro'yxatdan o'tmagansiz. /start tugmasini bosing.")
+            return
+
+        stmt = select(Match).where(
+            or_(Match.host_id == user.id, Match.guest_id == user.id),
+            Match.status.in_(["lobby", "in_progress", "verifying"])
+        ).order_by(Match.id.desc())
+        res_m = await session.execute(stmt)
+        active_match = res_m.scalar_one_or_none()
+
     play_url = bot_menu_service.get_play_url()
+    arena_url = f"{play_url}#duel"
 
-    messages = {
-        "uz": (
-            "🎮 **FX ARENA — Yangilangan Gamifikatsiya Ekosistemasi:**\n\n"
-            "Platforma V2 arxitekturasiga to'liq o'tkazildi!\n"
-            "Eski 1v1 duellar o'rniga quyidagi imkoniyatlar faol:\n"
-            "🪙 **3D Oltin Tanga (Tap-to-Earn)** — FX Coins to'plash va energiya balansi,\n"
-            "🎴 **25-talik Sirli Kartalar (Mystery Grid)** — Noyob golografik PUBG kartalarini ochish,\n"
-            "🎁 **Omad Barabani (Lucky Spin)** — UC vaucherlari, bonus spinlar va sandiqlar,\n"
-            "📋 **Vazifalar & Missiyalar** — AI tekshiruvli topshiriqlarni bajarish.\n\n"
-            "Ilovani ochish uchun pastdagi tugmani bosing! 🚀"
-        ),
-        "ru": (
-            "🎮 **FX ARENA — Обновленная Игровая Экосистема:**\n\n"
-            "Платформа полностью переведена на архитектуру V2!\n"
-            "Вместо устаревших 1v1 дуэлей теперь доступны:\n"
-            "🪙 **3D Tap-to-Earn монета** — добыча FX Coins и управление энергией,\n"
-            "🎴 **Сетка 25 Карт (Mystery Grid)** — коллекционирование редких PUBG карт,\n"
-            "🎁 **Колесо Фортуны** — выигрыш UC ваучеров, спинов и сундуков,\n"
-            "📋 **Задания & Миссии** — выполнение миссий с мгновенной проверкой AI.\n\n"
-            "Нажмите кнопку ниже, чтобы открыть Mini App! 🚀"
-        ),
-        "en": (
-            "🎮 **FX ARENA — Enhanced Gaming Ecosystem:**\n\n"
-            "Platform has fully upgraded to V2 architecture!\n"
-            "Features available:\n"
-            "🪙 **3D Tap-to-Earn Coin** — Mine FX Coins & manage energy,\n"
-            "🎴 **25 Mystery Grid Cards** — Collect rare holographic PUBG cards,\n"
-            "🎁 **Lucky Wheel** — Win UC vouchers, bonus spins and crates,\n"
-            "📋 **Missions & Tasks** — Complete missions with AI verification.\n\n"
-            "Click below to launch the Mini App! 🚀"
+    if not active_match:
+        inline_kb = InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="⚔️ 1v1 Arenaga Kirish (Play)", web_app=WebAppInfo(url=arena_url))],
+            [InlineKeyboardButton(text="🤖 AI Murabbiy", callback_data="open_ai_coach")]
+        ])
+        await message.answer(
+            "ℹ️ **Sizda ayni paytda faol 1v1 match yo'q.**\n\n"
+            "Yangi raqib qidirish yoki xona ochish uchun pastdagi **⚔️ 1v1 Arenaga Kirish** tugmasini bosing!",
+            reply_markup=inline_kb,
+            parse_mode="Markdown"
         )
-    }
+        return
 
-    text = messages.get(lang, messages["uz"])
+    detail = await matchmaking_service.get_match_detail(active_match.id, message.from_user.id)
+    if not detail:
+        await message.answer("O'yin ma'lumotlarini yuklashda xatolik yuz berdi.")
+        return
+
+    opponent = detail.guest if detail.your_role == "host" else detail.host
+    opp_name = opponent.in_game_name if opponent else "Kutilmoqda..."
+    opp_id = opponent.pubg_id if opponent else "?"
+    opp_elo = round(float(opponent.elo_rating or 0.0), 1) if opponent else 0.0
+
+    rem_mins = (detail.remaining_seconds or 0) // 60
+    rem_secs = (detail.remaining_seconds or 0) % 60
+
+    role_badge = "👑 HOST (Xona ochuvchi)" if detail.your_role == "host" else "👥 GUEST (Mehmon)"
+
+    text = (
+        f"🎮 **FAOL 1v1 TDM MATCH #{detail.id}**\n\n"
+        f"📌 **Holat:** `{detail.status.upper()}`\n"
+        f"🎖️ **Sizning rolingiz:** {role_badge}\n"
+        f"👤 **Raqibingiz:** {opp_name} (PUBG ID: `{opp_id}`, ELO: {opp_elo})\n"
+        f"🏠 **Xona (Room ID):** `{detail.room_code or 'Host hali kiritmadi'}`\n"
+        f"⏳ **Qolgan vaqt:** {rem_mins} daqiqa {rem_secs} soniya\n\n"
+        f"📸 **O'yin yakunlangach, natija skrinshotini to'g'ridan-to'g'ri ushbu botga rasm holida yuboring!**"
+    )
     inline_kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="🎮 FX ARENA (Mini App)", web_app=WebAppInfo(url=play_url))]
+        [InlineKeyboardButton(text="⚔️ Arenaga Kirish (Live)", web_app=WebAppInfo(url=arena_url))]
     ])
-
     await message.answer(text, reply_markup=inline_kb, parse_mode="Markdown")
 
 
 @router.message(F.photo)
-async def handle_unprompted_photo(message: Message):
+async def handle_photo_input(message: Message):
     """
-    Handle photos sent outside of active AI coach sessions.
-    Directs players to complete tasks directly in the Mini App or consult AI Coach.
+    Directly handles photos sent to the bot:
+    1. If user is in an active match: processes match result screenshot with OpenAI Vision & Anti-Cheat OCR.
+    2. If user is not in an active match: guides user to Mini App tasks or AI Coach.
     """
-    lang = await get_user_language(message.from_user.id)
+    async with AsyncSessionLocal() as session:
+        res_u = await session.execute(select(User).where(User.telegram_id == message.from_user.id))
+        user = res_u.scalar_one_or_none()
+        if not user:
+            return
+
+        stmt = select(Match).where(
+            or_(Match.host_id == user.id, Match.guest_id == user.id),
+            Match.status.in_(["lobby", "in_progress", "verifying"])
+        ).order_by(Match.id.desc())
+        res_m = await session.execute(stmt)
+        active_match = res_m.scalar_one_or_none()
+
     play_url = bot_menu_service.get_play_url()
+    arena_url = f"{play_url}#duel"
 
-    messages = {
-        "uz": (
-            "📸 **Skrinshot qabul qilindi!**\n\n"
-            "• **Missiya / Topshiriq skrinshoti:** Ijtimoiy tarmoq obuna skrinshotlarini bevosita "
-            "**Mini App > Topshiriqlar** bo'limida yuklang — u yerda OpenAI Vision avtomatik tekshirib tanga beradi.\n"
-            "• **AI Murabbiy:** PUBG Mobile sozlamalari yoki taktik maslahat olish uchun "
-            "avval bosh menyudan **🤖 AI Murabbiy** bo'limini tanlang.\n\n"
-            "Mini Appni ochish uchun pastdagi tugmani bosing:"
-        ),
-        "ru": (
-            "📸 **Скриншот получен!**\n\n"
-            "• **Скриншот задания:** Загружайте скриншоты подписок непосредственно в "
-            "**Mini App > Задания** — там OpenAI Vision автоматически проверит их и начислит монеты.\n"
-            "• **AI Тренер:** Для консультации по PUBG Mobile сначала выберите "
-            "в главном меню **🤖 AI Тренер**.\n\n"
-            "Нажмите кнопку ниже, чтобы открыть Mini App:"
-        ),
-        "en": (
-            "📸 **Screenshot received!**\n\n"
-            "• **Mission Screenshot:** Submit task screenshots directly in "
-            "**Mini App > Tasks** — OpenAI Vision will verify them and grant coins.\n"
-            "• **AI Coach:** To discuss PUBG Mobile settings or tactics, select "
-            "**🤖 AI Coach** from the main menu first.\n\n"
-            "Click below to open the Mini App:"
-        )
-    }
-
-    text = messages.get(lang, messages["uz"])
-    inline_kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="🎮 FX ARENA (Mini App)", web_app=WebAppInfo(url=play_url))]
-    ])
-
-    await message.answer(text, reply_markup=inline_kb, parse_mode="Markdown")
-
-
-@router.message(F.text)
-async def handle_unrecognized_text(message: Message, state: FSMContext):
-    """
-    Smart Fallback Router:
-    Catches free-form text sent outside active FSM or menus, and politely guides
-    the player to launch the Mini App or submit Feedback / Support to Admin.
-    """
-    current_state = await state.get_state()
-    if current_state is not None:
+    # CASE A: No active match -> Guide user
+    if not active_match:
+        lang = await get_user_language(message.from_user.id)
+        messages = {
+            "uz": (
+                "📸 **Skrinshot qabul qilindi!**\n\n"
+                "• **1v1 Arena Natijasi:** Hozir sizda faol o'yin yo'q. Yangi duel boshlash uchun **⚔️ 1v1 Arena** tugmasini bosing.\n"
+                "• **Topshiriq / Obuna Skrinshoti:** Ijtimoiy tarmoq obuna skrinshotlarini bevosita **Mini App > Topshiriqlar** bo'limida yuklang.\n"
+                "• **AI Murabbiy:** PUBG sozlamalari bo'yicha maslahat olish uchun **🤖 AI Murabbiy** bo'limiga kiring."
+            ),
+            "ru": (
+                "📸 **Скриншот принят!**\n\n"
+                "• **Результат 1v1 Арены:** У вас нет активного матча. Нажмите **⚔️ 1v1 Арена**, чтобы начать.\n"
+                "• **Скриншот задания:** Загружайте подписки в **Mini App > Задания**.\n"
+                "• **AI Тренер:** Для разбора настроек перейдите в **🤖 AI Тренер**."
+            ),
+            "en": (
+                "📸 **Screenshot received!**\n\n"
+                "• **1v1 Arena Result:** You have no active match. Press **⚔️ 1v1 Arena** to queue.\n"
+                "• **Task Verification:** Submit social tasks in **Mini App > Tasks**.\n"
+                "• **AI Coach:** To review gameplay or settings, open **🤖 AI Coach**."
+            )
+        }
+        inline_kb = InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="⚔️ 1v1 Arena (Play)", web_app=WebAppInfo(url=arena_url))],
+            [InlineKeyboardButton(text="🎮 FX Mini App", web_app=WebAppInfo(url=play_url))],
+            [InlineKeyboardButton(text="🤖 AI Murabbiy", callback_data="open_ai_coach")]
+        ])
+        await message.answer(messages.get(lang, messages["uz"]), reply_markup=inline_kb, parse_mode="Markdown")
         return
 
-    lang = await get_user_language(message.from_user.id)
-    play_url = bot_menu_service.get_play_url()
+    # CASE B: User is in an ACTIVE MATCH -> Process result via Anti-Cheat Vision
+    waiting_msg = await message.answer(
+        f"🔍 **Match #{active_match.id} skrinshoti qabul qilindi!**\n\n"
+        f"AI Vision orqali o'yinchi niklari, UTC vaqt tamg'asi "
+        f"va kill hisoblari tahlil qilinmoqda, iltimos kuting...",
+        parse_mode="Markdown"
+    )
 
-    prompts = {
-        "uz": (
-            "👋 **Assalomu alaykum!**\n\n"
-            "Sizda platforma bo'yicha savol, taklif yoki shikoyat bormi?\n"
-            "Yoki o'yinni boshlamoqchimisiz?\n\n"
-            "Kerakli bo'limni tanlash uchun quyidagi tugmalardan foydalaning:"
-        ),
-        "ru": (
-            "👋 **Здравствуйте!**\n\n"
-            "У вас есть вопрос, предложение или жалоба по платформе?\n"
-            "Или вы хотите начать игру?\n\n"
-            "Воспользуйтесь кнопками ниже:"
-        ),
-        "en": (
-            "👋 **Hello!**\n\n"
-            "Do you have a question, suggestion, or complaint about the platform?\n"
-            "Or do you want to play?\n\n"
-            "Please use the buttons below:"
+    try:
+        photo = message.photo[-1]
+        file_io = io.BytesIO()
+        await message.bot.download(photo.file_id, destination=file_io)
+        file_bytes = file_io.getvalue()
+        b64_img = f"data:image/jpeg;base64,{base64.b64encode(file_bytes).decode('utf-8')}"
+
+        result = await matchmaking_service.process_screenshot_submission(
+            match_id=active_match.id,
+            telegram_id=message.from_user.id,
+            image_base64=b64_img
         )
-    }
 
-    btn_labels = {
-        "uz": {"play": "🎮 FX ARENA (Mini App)", "feedback": "📨 Shikoyat yoki Taklif Yuborish"},
-        "ru": {"play": "🎮 FX ARENA (Играть)", "feedback": "📨 Отправить Жалобу / Идею"},
-        "en": {"play": "🎮 FX ARENA (Play)", "feedback": "📨 Submit Feedback / Support"},
-    }
+        if not result.get("success"):
+            await waiting_msg.edit_text(
+                f"❌ **Skrinshot qabul qilinmadi!**\n\n"
+                f"Sabab: {result.get('reason', 'Noma`lum xatolik')}\n\n"
+                f"Iltimos, PUBG Mobile Warehouse TDM yakuniy statistika jadvali va UTC vaqti "
+                f"aniq ko'ringan toza skrinshotni qayta yuboring.",
+                parse_mode="Markdown"
+            )
+            return
 
-    labels = btn_labels.get(lang, btn_labels["uz"])
-    inline_kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text=labels["play"], web_app=WebAppInfo(url=play_url))],
-        [InlineKeyboardButton(text=labels["feedback"], callback_data="open_feedback_hub")]
-    ])
+        decision = result.get("decision")
+        if decision == "verified":
+            await waiting_msg.edit_text(
+                f"✅ **NATIJA MUVAFFAQIYATLI TASDIQLANDI!** (Match #{active_match.id})\n\n"
+                f"🏆 **G'olib:** {result.get('winner')}\n"
+                f"📊 **Hisob:** {result.get('score')}\n\n"
+                f"G'olib va mag'lubning ELO reyting ballari bazada yangilandi!",
+                parse_mode="Markdown"
+            )
+        else:
+            await waiting_msg.edit_text(
+                f"⏳ **Skrinshot qabul qilindi!** (Match #{active_match.id})\n\n"
+                f"Raqibingizga natijani tasdiqlash yoki o'z skrinshotini yuklash bo'yicha bildirishnoma yuborildi.\n"
+                f"15 daqiqalik taymer tugashi bilan o'yin avtomatik yakunlanadi.",
+                parse_mode="Markdown"
+            )
 
-    await message.answer(prompts.get(lang, prompts["uz"]), reply_markup=inline_kb, parse_mode="Markdown")
+    except Exception as e:
+        logger.exception(f"Error handling active match screenshot in bot: {e}")
+        await waiting_msg.edit_text(f"⚠️ Skrinshotni tahlil qilishda xatolik yuz berdi: {str(e)}")
+
+
+@router.callback_query(F.data == "open_ai_coach")
+async def handle_callback_ai_coach(callback: CallbackQuery, state: FSMContext):
+    """Launch AI coach session from inline buttons."""
+    from app.bot.handlers.ai_assistant import start_ai_session
+    await callback.answer()
+    await start_ai_session(callback.message, state)
+
+
+@router.callback_query(F.data.startswith("match_detail_"))
+async def handle_callback_match_detail(callback: CallbackQuery):
+    """Show details of active match on button click."""
+    match_id = int(callback.data.split("_")[-1])
+    detail = await matchmaking_service.get_match_detail(match_id, callback.from_user.id)
+    if not detail:
+        await callback.answer("Match topilmadi.", show_alert=True)
+        return
+
+    rem_mins = (detail.remaining_seconds or 0) // 60
+    rem_secs = (detail.remaining_seconds or 0) % 60
+    await callback.message.answer(
+        f"🎮 **Match #{detail.id} Ma'lumotlari:**\n\n"
+        f"📌 Holat: `{detail.status.upper()}`\n"
+        f"🏠 Xona: `{detail.room_code or 'Kutilmoqda...'}`\n"
+        f"⏳ Qolgan vaqt: {rem_mins}m {rem_secs}s",
+        parse_mode="Markdown"
+    )
+    await callback.answer()
