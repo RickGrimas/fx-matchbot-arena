@@ -35,6 +35,10 @@ async def lifespan(app: FastAPI):
     from app.services.referral_service import referral_service
     await referral_service.init_settings()
 
+    # 1.4 Start Matchmaking Sweeper for match timeouts (15-min limit)
+    from app.services.matchmaking_service import matchmaking_service
+    matchmaking_service.start_sweeper()
+
     # 2. Start Daily 00:00 midnight wheel rotation scheduler
     from app.services.spin_scheduler import spin_scheduler
     spin_scheduler.start()
@@ -146,6 +150,7 @@ async def lifespan(app: FastAPI):
     yield
 
     # Shutdown tasks
+    matchmaking_service.stop_sweeper()
     spin_scheduler.stop()
     billing_alert_scheduler.stop()
     if keep_alive_task:
