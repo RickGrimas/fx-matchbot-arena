@@ -6,6 +6,7 @@
   import { initCardStore } from './stores/cardStore';
   import { initTaskStore } from './stores/taskStore';
   import { loadMyReferrals } from './stores/referralStore';
+  import { initMatchState } from './stores/matchStore';
   import { activeTab, isAnyModalOpen, closeTopModal, navigateTo } from './stores/navStore';
   import { activeSpinSubView } from './stores/spinStore';
   import { soundManager } from './lib/audio/soundManager';
@@ -19,6 +20,7 @@
   import DailyMissionsPopupModal from './components/DailyMissionsPopupModal.svelte';
   import OnboardingModal from './components/OnboardingModal.svelte';
   import MandatorySubModal from './components/MandatorySubModal.svelte';
+  import AiCoachModal from './components/AiCoachModal.svelte';
   import { apiClient } from './api/client';
 
   let isMaintenanceMode = false;
@@ -37,6 +39,7 @@
   }
 
   import DashboardPage from './pages/DashboardPage.svelte';
+  import DuelPage from './pages/DuelPage.svelte';
   import TasksPage from './pages/TasksPage.svelte';
   import SpinPage from './pages/SpinPage.svelte';
   import LeaderboardPage from './pages/LeaderboardPage.svelte';
@@ -130,6 +133,7 @@
             initCoinStore();
             initCardStore();
             initTaskStore();
+            initMatchState();
             loadMyReferrals(true);
           });
         }
@@ -169,6 +173,7 @@
         initCoinStore(),
         initCardStore(),
         initTaskStore(),
+        initMatchState(),
         loadMyReferrals(true),
       ]);
     }
@@ -313,6 +318,8 @@
       >
         {#if $activeTab === 'hq' || $activeTab === 'home' || $activeTab === 'asosiy'}
           <DashboardPage />
+        {:else if $activeTab === 'duel' || $activeTab === 'arena' || $activeTab === 'match'}
+          <DuelPage />
         {:else if $activeTab === 'tasks' || $activeTab === 'missions'}
           <TasksPage />
         {:else if $activeTab === 'spin' || $activeTab === 'omad'}
@@ -333,6 +340,7 @@
       <EditProfileModal />
       <DailyMissionsPopupModal />
       <OnboardingModal />
+      <AiCoachModal />
 
       {#if $mandatorySubRequired}
         <MandatorySubModal subData={$mandatorySubRequired} on:retry={() => initUser(true)} />
