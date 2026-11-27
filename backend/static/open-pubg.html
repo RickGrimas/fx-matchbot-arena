@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>PUBG Mobile — FX ARENA Bridge</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700;800;900&family=JetBrains+Mono:wght@500;700;800&family=Rajdhani:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background-color: #030712;
+      color: #f1f5f9;
+      font-family: 'Rajdhani', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+    .card {
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.95) 0%, rgba(3, 7, 18, 0.98) 100%);
+      border: 1px solid rgba(0, 240, 255, 0.4);
+      border-radius: 20px;
+      padding: 24px 20px;
+      width: 100%;
+      max-width: 380px;
+      text-align: center;
+      box-shadow: 0 0 30px rgba(0, 240, 255, 0.15), inset 0 0 20px rgba(0, 240, 255, 0.05);
+      position: relative;
+    }
+    .pulse-ring {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: rgba(0, 240, 255, 0.1);
+      border: 2px solid #00f0ff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 16px auto;
+      box-shadow: 0 0 25px rgba(0, 240, 255, 0.5);
+      animation: pulse 2s infinite ease-in-out;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 20px rgba(0, 240, 255, 0.4); }
+      50% { transform: scale(1.06); box-shadow: 0 0 35px rgba(0, 240, 255, 0.7); }
+    }
+    h1 {
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 900;
+      font-size: 20px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: #ffffff;
+      margin-bottom: 6px;
+    }
+    .subtitle {
+      font-size: 13px;
+      color: #94a3b8;
+      margin-bottom: 18px;
+    }
+    .room-box {
+      background: rgba(0, 0, 0, 0.6);
+      border: 1px dashed rgba(0, 240, 255, 0.4);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+    .room-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .room-row:last-child {
+      margin-bottom: 0;
+    }
+    .room-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: #64748b;
+      text-transform: uppercase;
+    }
+    .room-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      font-weight: 800;
+      color: #00f0ff;
+      letter-spacing: 1px;
+    }
+    .btn-launch {
+      width: 100%;
+      padding: 14px 18px;
+      background: linear-gradient(135deg, #00f0ff 0%, #0284c7 100%);
+      color: #030712;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 900;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 0 20px rgba(0, 240, 255, 0.4);
+      transition: all 0.2s ease;
+      text-decoration: none;
+      margin-bottom: 12px;
+    }
+    .btn-launch:active {
+      transform: scale(0.97);
+    }
+    .btn-copy {
+      background: rgba(255, 255, 255, 0.08);
+      color: #94a3b8;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-family: 'JetBrains Mono', monospace;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-copy:active {
+      background: rgba(0, 240, 255, 0.2);
+      color: #00f0ff;
+    }
+    .btn-store {
+      width: 100%;
+      padding: 10px;
+      background: rgba(15, 23, 42, 0.8);
+      color: #cbd5e1;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+      margin-bottom: 8px;
+      transition: all 0.2s;
+    }
+    .btn-store:hover {
+      border-color: #64748b;
+      color: #fff;
+    }
+    .footer-note {
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 12px;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="pulse-ring">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#00f0ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="5 3 19 12 5 21 5 3"></polygon>
+      </svg>
+    </div>
+
+    <h1>PUBG Mobile</h1>
+    <p class="subtitle" id="status-text">O'yin ishga tushirilmoqda...</p>
+
+    <div class="room-box" id="room-box" style="display: none;">
+      <div class="room-row">
+        <div>
+          <span class="room-label">Xona ID:</span>
+          <div class="room-val" id="room-code-val">---</div>
+        </div>
+        <button class="btn-copy" type="button" onclick="copyValue('room-code-val', this)">Nusxa olish</button>
+      </div>
+      <div class="room-row" id="pass-row" style="display: none; margin-top: 8px;">
+        <div>
+          <span class="room-label">Parol:</span>
+          <div class="room-val" id="room-pass-val">---</div>
+        </div>
+        <button class="btn-copy" type="button" onclick="copyValue('room-pass-val', this)">Nusxa olish</button>
+      </div>
+    </div>
+
+    <!-- Direct Launch Button -->
+    <a href="#" class="btn-launch" id="btn-launch">
+      <span>O'yinni Ochish</span>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+        <polyline points="15 3 21 3 21 9"></polyline>
+        <line x1="10" y1="14" x2="21" y2="3"></line>
+      </svg>
+    </a>
+
+    <!-- Store fallback links -->
+    <a href="https://play.google.com/store/apps/details?id=com.tencent.ig" target="_blank" rel="noopener noreferrer" class="btn-store" id="btn-playstore" style="display: none;">
+      Google Play Market'dan Ochish
+    </a>
+    <a href="https://apps.apple.com/app/pubg-mobile/id1330123889" target="_blank" rel="noopener noreferrer" class="btn-store" id="btn-appstore" style="display: none;">
+      Apple App Store'dan Ochish
+    </a>
+
+    <p class="footer-note">
+      Agar o'yin avtomatik ochilmasa, yuqoridagi <b>"O'YINNI OCHISH"</b> tugmasini bosing yoki o'yiningizni odatdagidek ochib, Xona ID sini kiriting.
+    </p>
+  </div>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const room = urlParams.get('room');
+    const pass = urlParams.get('pass');
+
+    const roomBox = document.getElementById('room-box');
+    const roomCodeVal = document.getElementById('room-code-val');
+    const passRow = document.getElementById('pass-row');
+    const roomPassVal = document.getElementById('room-pass-val');
+    const btnLaunch = document.getElementById('btn-launch');
+    const btnPlayStore = document.getElementById('btn-playstore');
+    const btnAppStore = document.getElementById('btn-appstore');
+    const statusText = document.getElementById('status-text');
+
+    if (room) {
+      roomBox.style.display = 'block';
+      roomCodeVal.textContent = room;
+    }
+    if (pass) {
+      passRow.style.display = 'flex';
+      roomPassVal.textContent = pass;
+    }
+
+    const ua = navigator.userAgent || '';
+    const isAndroid = /android/i.test(ua);
+    const isIOS = /iphone|ipad|ipod/i.test(ua);
+
+    if (isAndroid) {
+      btnPlayStore.style.display = 'block';
+    } else if (isIOS) {
+      btnAppStore.style.display = 'block';
+    }
+
+    // Launch schemes:
+    // Android Intent format directly targets com.tencent.ig
+    const androidIntent = "intent://#Intent;package=com.tencent.ig;scheme=pubgmobile;end;";
+    const standardScheme = "pubgmobile://";
+
+    function launchPubg() {
+      if (isAndroid) {
+        window.location.href = androidIntent;
+        setTimeout(() => {
+          window.location.href = standardScheme;
+        }, 500);
+      } else {
+        window.location.href = standardScheme;
+      }
+    }
+
+    btnLaunch.addEventListener('click', function(e) {
+      e.preventDefault();
+      launchPubg();
+    });
+
+    // Auto launch on page load
+    window.addEventListener('DOMContentLoaded', () => {
+      setTimeout(() => {
+        launchPubg();
+      }, 350);
+    });
+
+    function copyValue(elementId, btn) {
+      const val = document.getElementById(elementId).textContent.trim();
+      if (!val) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(val);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = val;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      const prev = btn.textContent;
+      btn.textContent = "Nusxalandi!";
+      btn.style.color = "#00f0ff";
+      btn.style.borderColor = "#00f0ff";
+      setTimeout(() => {
+        btn.textContent = prev;
+        btn.style.color = "";
+        btn.style.borderColor = "";
+      }, 2000);
+    }
+  </script>
+</body>
+</html>

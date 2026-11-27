@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+  <defs>
+    <radialGradient id="bg4" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#450a0a"/>
+      <stop offset="100%" stop-color="#1a0202"/>
+    </radialGradient>
+  </defs>
+  <rect width="100" height="100" rx="14" fill="url(#bg4)"/>
+  <!-- Dark Hood -->
+  <path d="M22 40 C22 16 78 16 78 40 L78 78 C78 86 64 90 50 90 C36 90 22 86 22 78 Z" fill="#111827" stroke="#dc2626" stroke-width="1.5"/>
+  <!-- Skull Face Paint / Mask -->
+  <path d="M30 42 C30 32 70 32 70 42 L68 70 C68 76 60 82 50 82 C40 82 32 76 32 70 Z" fill="#f8fafc"/>
+  <!-- Eye Sockets (Glowing Red) -->
+  <ellipse cx="42" cy="48" rx="6" ry="7" fill="#0f172a"/>
+  <circle cx="42" cy="48" r="2.5" fill="#ef4444"/>
+  <ellipse cx="58" cy="48" rx="6" ry="7" fill="#0f172a"/>
+  <circle cx="58" cy="48" r="2.5" fill="#ef4444"/>
+  <!-- Nose Cavity -->
+  <polygon points="50,56 46,63 54,63" fill="#0f172a"/>
+  <!-- Skull Teeth Verticals -->
+  <line x1="42" y1="69" x2="42" y2="76" stroke="#0f172a" stroke-width="2.5"/>
+  <line x1="47" y1="69" x2="47" y2="77" stroke="#0f172a" stroke-width="2.5"/>
+  <line x1="53" y1="69" x2="53" y2="77" stroke="#0f172a" stroke-width="2.5"/>
+  <line x1="58" y1="69" x2="58" y2="76" stroke="#0f172a" stroke-width="2.5"/>
+</svg>

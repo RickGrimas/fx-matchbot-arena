@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+  <defs>
+    <radialGradient id="bg2" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#14532d"/>
+      <stop offset="100%" stop-color="#051f0f"/>
+    </radialGradient>
+    <linearGradient id="ghillie" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#166534"/>
+      <stop offset="100%" stop-color="#052e16"/>
+    </linearGradient>
+  </defs>
+  <rect width="100" height="100" rx="14" fill="url(#bg2)"/>
+  <!-- Headwrap / Hood -->
+  <path d="M25 40 C25 18 75 18 75 40 L78 75 C78 84 64 88 50 88 C36 88 22 84 22 75 Z" fill="url(#ghillie)" stroke="#22c55e" stroke-width="1.5"/>
+  <!-- Eye Opening Mask -->
+  <ellipse cx="50" cy="46" rx="24" ry="10" fill="#021408"/>
+  <!-- Glowing Sniper Crosshair in Left Eye -->
+  <circle cx="41" cy="46" r="4.5" fill="#ef4444"/>
+  <circle cx="59" cy="46" r="4.5" fill="#ef4444"/>
+  <!-- Camouflage Strands -->
+  <path d="M20 30 L32 26 M75 28 L64 34 M25 55 L35 52 M78 60 L68 56 M30 75 L42 70 M70 78 L58 72" stroke="#4ade80" stroke-width="2" stroke-linecap="round"/>
+</svg>

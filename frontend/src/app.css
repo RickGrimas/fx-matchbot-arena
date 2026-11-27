@@ -1,0 +1,563 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  *, *::before, *::after {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none !important;
+    box-sizing: border-box;
+  }
+
+  html, body {
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0;
+    padding: 0;
+    overscroll-behavior: none !important;
+    overscroll-behavior-y: none !important;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    font-family: 'JetBrains Mono', monospace;
+    touch-action: pan-x pan-y;
+  }
+
+  /* Prevent iOS Safari Callout & Save Image Dialog on 3D elements and interactive buttons */
+  img, canvas, svg, a, button {
+    -webkit-touch-callout: none !important;
+    -webkit-user-select: none !important;
+    user-select: none !important;
+  }
+
+  input, select, textarea {
+    color-scheme: dark;
+    font-size: 16px !important; /* Prevents auto-zoom on iOS Safari */
+    -webkit-appearance: none;
+    appearance: none;
+    -webkit-user-select: text !important;
+    user-select: text !important;
+    pointer-events: auto !important;
+  }
+
+  /* Smooth inertial scrolling for iOS Safari */
+  .overflow-y-auto, .overflow-y-scroll, .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .bg-cyber-bunker {
+    background-color: #0e121b !important;
+  }
+
+  html.dark body {
+    background-color: #05080e;
+    background-image: 
+      radial-gradient(ellipse 90% 45% at 50% -10%, rgba(0, 240, 255, 0.12), transparent 70%),
+      radial-gradient(ellipse 60% 35% at 100% 50%, rgba(0, 140, 255, 0.08), transparent 60%),
+      radial-gradient(ellipse 50% 25% at 0% 90%, rgba(0, 255, 157, 0.06), transparent 60%),
+      linear-gradient(rgba(0, 240, 255, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 240, 255, 0.04) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+    color: #f8fafc;
+  }
+
+  html:not(.dark) body {
+    background-color: #cfd6df;
+    background-image: 
+      radial-gradient(ellipse 90% 45% at 50% -10%, rgba(2, 132, 199, 0.07), transparent 70%),
+      radial-gradient(ellipse 60% 35% at 100% 50%, rgba(59, 130, 246, 0.05), transparent 60%),
+      linear-gradient(rgba(100, 116, 139, 0.16) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(100, 116, 139, 0.16) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+    color: #0f172a;
+  }
+
+  :root {
+    --safe-top: max(
+      env(safe-area-inset-top, 0px),
+      var(--tg-content-safe-area-inset-top, 0px),
+      var(--tg-safe-area-inset-top, 0px),
+      var(--tg-safe-top, 0px)
+    );
+    --safe-bottom: max(
+      env(safe-area-inset-bottom, 0px),
+      var(--tg-content-safe-area-inset-bottom, 0px),
+      var(--tg-safe-area-inset-bottom, 0px),
+      var(--tg-safe-bottom, 0px)
+    );
+  }
+
+  .pb-safe {
+    padding-bottom: max(12px, var(--safe-bottom, 12px));
+  }
+  .pt-safe {
+    padding-top: var(--safe-top, 0px);
+  }
+}
+
+::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Tactical HUD Utility Classes */
+.chamfer-cut {
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px)) !important;
+}
+
+.chamfer-cut-sm {
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px)) !important;
+}
+
+.chamfer-top-right {
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%) !important;
+}
+
+.tactical-border {
+  border: 1px solid rgba(0, 240, 255, 0.35);
+}
+
+.radar-sweep {
+  background: linear-gradient(90deg, transparent, rgba(0, 255, 157, 0.25), transparent);
+  animation: sweep 2s infinite linear;
+}
+
+@keyframes sweep {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+/* ===================================================
+   MODERATED NEON CYBERSPORT UTILITIES (BALANCED GLOW)
+   =================================================== */
+.cyber-card {
+  position: relative;
+  background: linear-gradient(175deg, rgba(13, 20, 33, 0.94) 0%, rgba(6, 9, 16, 0.98) 100%);
+  border: 1px solid rgba(0, 240, 255, 0.25);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(0, 240, 255, 0.18);
+}
+
+.cyber-card-glow {
+  position: relative;
+  background: linear-gradient(175deg, rgba(14, 22, 38, 0.96) 0%, rgba(7, 11, 20, 0.98) 100%);
+  border: 1.5px solid rgba(0, 240, 255, 0.45);
+  box-shadow: 0 0 16px rgba(0, 240, 255, 0.15), inset 0 1px 0 rgba(0, 240, 255, 0.3), 0 6px 24px rgba(0, 0, 0, 0.7);
+}
+
+.cyber-card-red {
+  position: relative;
+  background: linear-gradient(175deg, rgba(26, 12, 18, 0.95) 0%, rgba(10, 4, 8, 0.98) 100%);
+  border: 1.5px solid rgba(255, 0, 85, 0.35);
+  box-shadow: 0 0 14px rgba(255, 0, 85, 0.12), inset 0 1px 0 rgba(255, 0, 85, 0.25), 0 6px 24px rgba(0, 0, 0, 0.7);
+}
+
+.cyber-card-emerald {
+  position: relative;
+  background: linear-gradient(175deg, rgba(8, 24, 18, 0.95) 0%, rgba(4, 12, 8, 0.98) 100%);
+  border: 1.5px solid rgba(0, 255, 157, 0.35);
+  box-shadow: 0 0 14px rgba(0, 255, 157, 0.12), inset 0 1px 0 rgba(0, 255, 157, 0.25), 0 6px 24px rgba(0, 0, 0, 0.7);
+}
+
+.cyber-card-gold {
+  position: relative;
+  background: linear-gradient(175deg, rgba(26, 20, 8, 0.95) 0%, rgba(12, 9, 3, 0.98) 100%);
+  border: 1.5px solid rgba(255, 184, 0, 0.35);
+  box-shadow: 0 0 14px rgba(255, 184, 0, 0.12), inset 0 1px 0 rgba(255, 184, 0, 0.25), 0 6px 24px rgba(0, 0, 0, 0.7);
+}
+
+/* Primary Cyber Blue/Cyan Button (Electric blue with balanced neon) */
+.cyber-btn-primary,
+.cyber-btn-blue {
+  position: relative;
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 40%, #075985 100%) !important;
+  border: 1.5px solid #38bdf8 !important;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+  color: #ffffff !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8) !important;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px) !important;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.cyber-btn-primary:hover,
+.cyber-btn-blue:hover {
+  background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 40%, #0369a1 100%) !important;
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+  transform: translateY(-1px);
+}
+.cyber-btn-primary:active,
+.cyber-btn-blue:active {
+  transform: scale(0.98);
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.3) !important;
+}
+
+.cyber-btn-red {
+  position: relative;
+  background: linear-gradient(135deg, #e11d48 0%, #be123c 100%) !important;
+  border: 1.5px solid #fb7185 !important;
+  box-shadow: 0 0 14px rgba(225, 29, 72, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
+  color: #ffffff !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8) !important;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px) !important;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.cyber-btn-red:hover {
+  background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%) !important;
+  box-shadow: 0 0 18px rgba(225, 29, 72, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.4) !important;
+  transform: translateY(-1px);
+}
+.cyber-btn-red:active {
+  transform: scale(0.98);
+  box-shadow: 0 0 8px rgba(225, 29, 72, 0.3) !important;
+}
+
+.cyber-btn-cyan {
+  position: relative;
+  background: linear-gradient(135deg, rgba(2, 132, 199, 0.35) 0%, rgba(14, 165, 233, 0.2) 100%) !important;
+  border: 1.5px solid #38bdf8 !important;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.35), inset 0 0 8px rgba(56, 189, 248, 0.2) !important;
+  color: #38bdf8 !important;
+  text-shadow: 0 0 6px rgba(56, 189, 248, 0.5) !important;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px) !important;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.cyber-btn-cyan:hover {
+  background: linear-gradient(135deg, rgba(2, 132, 199, 0.5) 0%, rgba(14, 165, 233, 0.3) 100%) !important;
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.5), inset 0 0 12px rgba(56, 189, 248, 0.3) !important;
+}
+
+.cyber-btn-emerald {
+  position: relative;
+  background: linear-gradient(135deg, #059669 0%, #047857 100%) !important;
+  border: 1.5px solid #34d399 !important;
+  box-shadow: 0 0 14px rgba(52, 211, 153, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
+  color: #ffffff !important;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px) !important;
+  transition: all 0.2s ease;
+}
+.cyber-btn-emerald:hover {
+  box-shadow: 0 0 18px rgba(52, 211, 153, 0.55) !important;
+}
+
+.neon-border-cyan {
+  border-color: rgba(0, 240, 255, 0.45) !important;
+  box-shadow: 0 0 10px rgba(0, 240, 255, 0.2) !important;
+}
+
+.neon-border-red {
+  border-color: rgba(255, 0, 85, 0.45) !important;
+  box-shadow: 0 0 10px rgba(255, 0, 85, 0.2) !important;
+}
+
+.neon-border-gold {
+  border-color: rgba(255, 184, 0, 0.45) !important;
+  box-shadow: 0 0 10px rgba(255, 184, 0, 0.2) !important;
+}
+
+.neon-border-emerald {
+  border-color: rgba(0, 255, 157, 0.45) !important;
+  box-shadow: 0 0 10px rgba(0, 255, 157, 0.2) !important;
+}
+
+.cyber-text-glow-cyan {
+  color: #00f0ff !important;
+  text-shadow: 0 0 6px rgba(0, 240, 255, 0.45) !important;
+}
+
+.cyber-text-glow-red {
+  color: #ff3366 !important;
+  text-shadow: 0 0 5px rgba(255, 51, 102, 0.35) !important;
+}
+
+.cyber-text-glow-gold {
+  color: #fbbf24 !important;
+  text-shadow: 0 0 6px rgba(251, 191, 36, 0.45) !important;
+}
+
+.cyber-text-glow-emerald {
+  color: #00ff9d !important;
+  text-shadow: 0 0 6px rgba(0, 255, 157, 0.45) !important;
+}
+
+.cyber-badge-cyan {
+  background: rgba(0, 240, 255, 0.1) !important;
+  border: 1.5px solid rgba(0, 240, 255, 0.6) !important;
+  color: #00f0ff !important;
+  box-shadow: 0 0 8px rgba(0, 240, 255, 0.2) !important;
+}
+
+.cyber-badge-red {
+  background: rgba(255, 0, 85, 0.1) !important;
+  border: 1.5px solid rgba(255, 0, 85, 0.6) !important;
+  color: #ff3377 !important;
+  box-shadow: 0 0 8px rgba(255, 0, 85, 0.2) !important;
+}
+
+.cyber-badge-emerald {
+  background: rgba(0, 255, 157, 0.1) !important;
+  border: 1.5px solid rgba(0, 255, 157, 0.6) !important;
+  color: #00ff9d !important;
+  box-shadow: 0 0 8px rgba(0, 255, 157, 0.2) !important;
+}
+
+.cyber-badge-gold {
+  background: rgba(255, 184, 0, 0.1) !important;
+  border: 1.5px solid rgba(255, 184, 0, 0.6) !important;
+  color: #ffb800 !important;
+  box-shadow: 0 0 8px rgba(255, 184, 0, 0.2) !important;
+}
+
+/* Transform dull slate borders into cyber cyan glow in dark mode */
+html.dark .border-slate-800,
+html.dark .border-zinc-800 {
+  border-color: rgba(0, 240, 255, 0.2) !important;
+}
+
+/* ===================================================
+   LIGHT MODE (SOFT TACTICAL GRAY & BALANCED CONTRAST)
+   =================================================== */
+html:not(.dark) {
+  color-scheme: light;
+}
+
+/* 1. Cyber Cards in Light Mode (Comfortable Matte Tactical Gray) */
+html:not(.dark) .cyber-card {
+  background: linear-gradient(175deg, #e2e8f0 0%, #d8e0ea 100%) !important;
+  border: 1px solid rgba(100, 116, 139, 0.4) !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+  color: #0f172a;
+}
+
+html:not(.dark) .cyber-card-glow {
+  background: linear-gradient(175deg, #e4ebf3 0%, #dae1eb 100%) !important;
+  border: 1.5px solid rgba(2, 132, 199, 0.5) !important;
+  box-shadow: 0 0 12px rgba(2, 132, 199, 0.12), 0 4px 14px rgba(15, 23, 42, 0.07) !important;
+  color: #0f172a;
+}
+
+html:not(.dark) .cyber-card-red {
+  background: linear-gradient(175deg, #fae2e5 0%, #f3d4d8 100%) !important;
+  border: 1.5px solid rgba(225, 29, 72, 0.4) !important;
+  box-shadow: 0 0 10px rgba(225, 29, 72, 0.1), 0 4px 14px rgba(15, 23, 42, 0.05) !important;
+}
+
+html:not(.dark) .cyber-card-emerald {
+  background: linear-gradient(175deg, #dcf0e7 0%, #cfe6dc 100%) !important;
+  border: 1.5px solid rgba(16, 185, 129, 0.4) !important;
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.1), 0 4px 14px rgba(15, 23, 42, 0.05) !important;
+}
+
+html:not(.dark) .cyber-card-gold {
+  background: linear-gradient(175deg, #faeed4 0%, #f2e2c0 100%) !important;
+  border: 1.5px solid rgba(217, 119, 6, 0.45) !important;
+  box-shadow: 0 0 12px rgba(217, 119, 6, 0.12), 0 4px 14px rgba(15, 23, 42, 0.05) !important;
+}
+
+/* 2. Void backgrounds to matte soft card surfaces */
+html:not(.dark) .bg-cyber-void,
+html:not(.dark) .bg-cyber-void\/90,
+html:not(.dark) .bg-cyber-void\/85 {
+  background-color: #d8e0eb !important;
+  border-color: rgba(100, 116, 139, 0.4) !important;
+}
+
+html:not(.dark) .bg-\[\#05080e\],
+html:not(.dark) .bg-\[\#080d1a\],
+html:not(.dark) .bg-\[\#0d111a\],
+html:not(.dark) .bg-\[\#161d28\],
+html:not(.dark) .bg-\[\#181f2c\],
+html:not(.dark) .bg-\[\#1a2230\],
+html:not(.dark) .bg-\[\#1c2434\] {
+  background-color: #d1d9e4 !important;
+}
+
+/* 3. Text Contrast in Light Mode */
+html:not(.dark) h1,
+html:not(.dark) h2,
+html:not(.dark) h3,
+html:not(.dark) h4 {
+  color: #0f172a !important;
+  text-shadow: none !important;
+}
+
+html:not(.dark) .text-white:not(.cyber-btn-primary):not(.cyber-btn-primary *):not(.cyber-btn-red):not(.cyber-btn-red *):not(.cyber-btn-blue):not(.cyber-btn-blue *):not(.badge-keep-white) {
+  color: #0f172a !important;
+  text-shadow: none !important;
+}
+
+/* Ensure buttons with dark/gradient background retain clean white text */
+html:not(.dark) .cyber-btn-primary,
+html:not(.dark) .cyber-btn-primary *,
+html:not(.dark) .cyber-btn-blue,
+html:not(.dark) .cyber-btn-blue *,
+html:not(.dark) .cyber-btn-red,
+html:not(.dark) .cyber-btn-red * {
+  color: #ffffff !important;
+}
+
+html:not(.dark) .bg-cyber-cyan.text-black,
+html:not(.dark) .bg-cyber-cyan.text-black * {
+  color: #000000 !important;
+}
+
+/* Secondary & Muted Typography */
+html:not(.dark) .text-slate-100,
+html:not(.dark) .text-slate-200,
+html:not(.dark) .text-slate-300 {
+  color: #334155 !important;
+}
+
+html:not(.dark) .text-slate-400 {
+  color: #475569 !important;
+}
+
+html:not(.dark) .text-slate-500 {
+  color: #64748b !important;
+}
+
+/* High Contrast Colored Accents */
+html:not(.dark) .text-cyber-cyan,
+html:not(.dark) .text-cyan-300,
+html:not(.dark) .text-cyan-400 {
+  color: #0284c7 !important;
+}
+
+html:not(.dark) .text-cyber-emerald {
+  color: #059669 !important;
+}
+
+html:not(.dark) .text-cyber-red {
+  color: #e11d48 !important;
+}
+
+html:not(.dark) .text-cyber-gold,
+html:not(.dark) .text-amber-400,
+html:not(.dark) .text-amber-500 {
+  color: #b45309 !important;
+}
+
+html:not(.dark) .cyber-text-glow-cyan {
+  text-shadow: 0 0 2px rgba(2, 132, 199, 0.25) !important;
+}
+
+html:not(.dark) .cyber-text-glow-emerald {
+  text-shadow: 0 0 2px rgba(5, 150, 105, 0.25) !important;
+}
+
+html:not(.dark) .cyber-text-glow-red {
+  text-shadow: 0 0 2px rgba(225, 29, 72, 0.25) !important;
+}
+
+html:not(.dark) .cyber-text-glow-gold {
+  text-shadow: 0 0 2px rgba(180, 83, 9, 0.25) !important;
+}
+
+/* 4. Tactical Borders */
+html:not(.dark) .border-slate-800,
+html:not(.dark) .border-slate-700,
+html:not(.dark) .border-slate-800\/80,
+html:not(.dark) .border-zinc-800 {
+  border-color: rgba(100, 116, 139, 0.4) !important;
+}
+
+html:not(.dark) .border-cyber-cyan,
+html:not(.dark) .border-cyber-cyan\/40,
+html:not(.dark) .border-cyber-cyan\/50 {
+  border-color: rgba(2, 132, 199, 0.45) !important;
+}
+
+/* 5. Header in Light Mode (Matte Tactical Gray) */
+html:not(.dark) header {
+  background-color: rgba(207, 214, 224, 0.96) !important;
+  border-bottom: 1px solid rgba(100, 116, 139, 0.4) !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06) !important;
+}
+
+html:not(.dark) header span.font-headline {
+  color: #0f172a !important;
+  filter: none !important;
+  text-shadow: none !important;
+}
+
+html:not(.dark) header .w-8.h-8.cyber-card {
+  background: #dde4ed !important;
+  border-color: #0284c7 !important;
+}
+
+html:not(.dark) header button.cyber-card {
+  background: #dde4ed !important;
+  border-color: rgba(100, 116, 139, 0.45) !important;
+  color: #0f172a !important;
+}
+
+html:not(.dark) header .font-telemetry.text-telemetry-data {
+  color: #0284c7 !important;
+  background: #dde4ed !important;
+  border-color: rgba(2, 132, 199, 0.45) !important;
+}
+
+/* 6. Bottom Navigation in Light Mode (Matte Tactical Gray) */
+html:not(.dark) nav {
+  background-color: rgba(207, 214, 224, 0.97) !important;
+  border-top: 1px solid rgba(100, 116, 139, 0.4) !important;
+  box-shadow: 0 -2px 12px rgba(15, 23, 42, 0.06) !important;
+}
+
+html:not(.dark) nav button span.font-badge-stencil {
+  color: #475569 !important;
+}
+
+html:not(.dark) nav button span.font-badge-stencil.text-cyan-300 {
+  color: #0284c7 !important;
+  font-weight: 900 !important;
+}
+
+html:not(.dark) nav button .material-symbols-outlined {
+  color: #475569 !important;
+}
+
+html:not(.dark) nav button .material-symbols-outlined.text-cyber-cyan {
+  color: #0284c7 !important;
+}
+
+/* 7. Modal Windows in Light Mode */
+html:not(.dark) .fixed.inset-0.z-50 {
+  background-color: rgba(15, 23, 42, 0.45) !important;
+}
+
+html:not(.dark) .fixed.inset-0.z-50 .cyber-card-glow,
+html:not(.dark) .fixed.inset-0.z-50 .cyber-card {
+  background: #e2e8f0 !important;
+  border-color: #94a3b8 !important;
+  color: #0f172a !important;
+}
+
+html:not(.dark) .fixed.inset-0.z-50 .bg-cyber-void\/90,
+html:not(.dark) .fixed.inset-0.z-50 .bg-cyber-void {
+  background-color: #d5dce6 !important;
+  border-color: #94a3b8 !important;
+  color: #0f172a !important;
+}
+
+html:not(.dark) .fixed.inset-0.z-50 input {
+  background-color: #edf2f7 !important;
+  border-color: #94a3b8 !important;
+  color: #0f172a !important;
+}

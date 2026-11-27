@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.env
+
+# Node / Frontend
+node_modules/
+.svelte-kit/
+build/
+dist/
+.vercel
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Uploads / Temp files
+backend/app/uploads/
+*.docx
+
+# Database & Local stores
+*.db
+**/*.db
+*.sqlite
+**/*.sqlite
+*.sqlite3
+**/*.sqlite3
+
+# Scratch images & cutouts (140MB+ intermediate assets)
+/cutouts/
+scratch_*.png
+cutout_*.png
+flawless_*.png
+perfect_*.png
+media_*.png
+fingers_crop*.png
+combined_*.png
+test_*.png
+test_grabcut_*.png
+scripts/**/*.png
+scripts/*.png
+
+

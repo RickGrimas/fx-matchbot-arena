@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+  <defs>
+    <radialGradient id="bg7" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#311042"/>
+      <stop offset="100%" stop-color="#0f0316"/>
+    </radialGradient>
+    <linearGradient id="cyberPurple" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#c084fc"/>
+      <stop offset="100%" stop-color="#7e22ce"/>
+    </linearGradient>
+  </defs>
+  <rect width="100" height="100" rx="14" fill="url(#bg7)"/>
+  <!-- Ninja Hood Mask -->
+  <path d="M24 38 C24 16 76 16 76 38 L76 74 C76 84 64 88 50 88 C36 88 24 84 24 74 Z" fill="#181124" stroke="#a855f7" stroke-width="1.5"/>
+  <!-- Cyber Visor Line (Electric Violet Glow) -->
+  <path d="M28 44 L72 44 L70 52 L30 52 Z" fill="#09050d"/>
+  <line x1="32" y1="48" x2="68" y2="48" stroke="url(#cyberPurple)" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- Crest Insignia -->
+  <polygon points="50,22 46,30 54,30" fill="#c084fc"/>
+  <!-- Lower Mask Armour Plates -->
+  <path d="M34 64 L50 72 L66 64" fill="none" stroke="#7e22ce" stroke-width="2"/>
+  <path d="M38 72 L50 78 L62 72" fill="none" stroke="#7e22ce" stroke-width="2"/>
+</svg>
