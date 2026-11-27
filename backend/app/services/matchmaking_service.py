@@ -1072,6 +1072,8 @@ class MatchmakingService:
 
                         m_wpn = getattr(match, 'weapon', 'M416') or 'M416'
                         update_user_match_points(winner_user, m_wpn, earned_points, is_win=True)
+                        # Synergistic Reward: Winning 1v1 Arena awards +50 FX Coins to the winner's wallet
+                        winner_user.coins = (winner_user.coins or 0) + 50
 
                         if loser_user:
                             update_user_match_points(loser_user, m_wpn, 0.0, is_win=False)

@@ -56,6 +56,21 @@
 
   function checkRoute() {
     isAdminMode = getIsAdmin();
+    if (!isAdminMode && typeof window !== 'undefined') {
+      const hash = (window.location.hash || '').toLowerCase();
+      const startParam = (window.Telegram?.WebApp?.initDataUnsafe?.start_param || '').toLowerCase();
+      if (hash.startsWith('#duel') || hash.startsWith('#arena') || startParam === 'duel' || startParam === 'arena') {
+        navigateTo('duel');
+      } else if (hash.startsWith('#spin') || startParam === 'spin') {
+        navigateTo('spin');
+      } else if (hash.startsWith('#tasks') || startParam === 'tasks') {
+        navigateTo('tasks');
+      } else if (hash.startsWith('#ranks') || hash.startsWith('#leaderboard') || startParam === 'ranks') {
+        navigateTo('ranks');
+      } else if (hash.startsWith('#intel') || hash.startsWith('#profile') || startParam === 'intel') {
+        navigateTo('intel');
+      }
+    }
   }
 
   onMount(async () => {

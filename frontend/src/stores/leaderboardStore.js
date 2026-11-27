@@ -23,6 +23,7 @@ export const leaderboardPlayers = writable(loadCachedLeaderboard());
 export const isLoadingLeaderboard = writable(false);
 export const leaderboardError = writable(null);
 export const lastUpdatedLeaderboard = writable(null);
+export const activeLeaderboardMode = writable('coins'); // 'coins' | 'elo'
 
 let refreshInterval = null;
 let isFetchingInProgress = false;
@@ -30,19 +31,21 @@ let isFetchingInProgress = false;
 /**
  * Fetch authoritative leaderboard from backend with instant cache update
  */
-export async function fetchLeaderboard(limit = 100) {
+export async function fetchLeaderboard(limit = 100, type = null, weapon = null) {
   if (isFetchingInProgress) return;
   isFetchingInProgress = true;
   isLoadingLeaderboard.set(true);
 
+  const reqType = type || get(activeLeaderboardMode) || 'coins';
+
   try {
-    const data = await getLeaderboard(limit);
-    if (Array.isArray(data) && data.length > 0) {
+    const data = await getLeaderboard(limit, null, weapon, reqType);
+    if (Array.isArray(data)) {
       leaderboardPlayers.set(data);
       leaderboardError.set(null);
       lastUpdatedLeaderboard.set(Date.now());
 
-      if (typeof window !== 'undefined') {
+      if (typeof window !== 'undefined' && reqType === 'coins') {
         try {
           localStorage.setItem(STORAGE_LEADERBOARD_KEY, JSON.stringify(data));
         } catch (_) {}
@@ -55,6 +58,14 @@ export async function fetchLeaderboard(limit = 100) {
     isLoadingLeaderboard.set(false);
     isFetchingInProgress = false;
   }
+}
+
+/**
+ * Switch leaderboard ranking mode ('coins' | 'elo')
+ */
+export function setLeaderboardMode(mode = 'coins', weapon = null) {
+  activeLeaderboardMode.set(mode);
+  fetchLeaderboard(100, mode, weapon);
 }
 
 /**

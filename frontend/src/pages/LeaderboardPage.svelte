@@ -8,6 +8,8 @@
     leaderboardPlayers,
     isLoadingLeaderboard,
     lastUpdatedLeaderboard,
+    activeLeaderboardMode,
+    setLeaderboardMode,
     fetchLeaderboard,
     startLeaderboardAutoRefresh,
     stopLeaderboardAutoRefresh
@@ -20,6 +22,7 @@
 
   // Pagination state (100 players per chunk)
   let visibleCount = 100;
+  let selectedWeapon = 'all';
 
   function triggerHaptic(type = 'light') {
     audioTriggerHaptic(type);
@@ -34,7 +37,22 @@
   function handleManualRefresh() {
     playSfx('click_light');
     triggerHaptic('light');
-    fetchLeaderboard(100);
+    fetchLeaderboard(100, $activeLeaderboardMode, selectedWeapon);
+  }
+
+  function switchMode(mode) {
+    if ($activeLeaderboardMode === mode) return;
+    playSfx('click_light');
+    triggerHaptic('light');
+    setLeaderboardMode(mode, selectedWeapon);
+  }
+
+  function switchWeapon(wpn) {
+    if (selectedWeapon === wpn) return;
+    selectedWeapon = wpn;
+    playSfx('click_light');
+    triggerHaptic('light');
+    setLeaderboardMode($activeLeaderboardMode, wpn);
   }
 
   // Tactical avatars fallback
@@ -69,15 +87,17 @@
     const myTgId = $currentUser?.telegram_id;
     const myId = $currentUser?.id;
     const liveMyCoins = Number($coinsBalance !== undefined ? $coinsBalance : ($currentUser?.coins || 0));
+    const isEloMode = $activeLeaderboardMode === 'elo';
 
     let list = rawList.map((u, idx) => {
-      const pName = u.in_game_name || u.username || u.first_name || `Miner_${String(u.telegram_id || u.id).slice(-4)}`;
+      const pName = u.in_game_name || u.username || u.first_name || `Player_${String(u.telegram_id || u.id).slice(-4)}`;
       const isMe = Boolean(
         (myTgId && u.telegram_id && String(u.telegram_id) === String(myTgId)) ||
         (myId && u.id && String(u.id) === String(myId))
       );
-      // If it's current user, use highest authoritative coins between server and live store
       const pCoins = isMe ? Math.max(Number(u.coins || 0), liveMyCoins) : Number(u.coins || 0);
+      const pElo = isMe ? Number($currentUser?.elo_rating || u.elo_rating || 1000.0) : Number(u.elo_rating || 1000.0);
+      const score = isEloMode ? pElo : pCoins;
 
       return {
         id: u.id,
@@ -86,6 +106,8 @@
         username: u.username,
         avatar: u.avatar_url || avatarList[idx % avatarList.length],
         coins: pCoins,
+        elo_rating: pElo,
+        score: score,
         is_current_user: isMe
       };
     });
@@ -95,6 +117,7 @@
       const alreadyInList = list.some(p => p.is_current_user);
       if (!alreadyInList) {
         const uName = $currentUser.in_game_name || $currentUser.username || $currentUser.first_name || 'MyOperator';
+        const myElo = Number($currentUser?.elo_rating || 1000.0);
         list.push({
           id: 'current_user_me',
           telegram_id: myTgId,
@@ -102,13 +125,15 @@
           username: $currentUser.username,
           avatar: $currentUser?.avatar_url || '/images/avatars/avatar_1.svg',
           coins: liveMyCoins,
+          elo_rating: myElo,
+          score: isEloMode ? myElo : liveMyCoins,
           is_current_user: true
         });
       }
     }
 
-    // Sort descending by coins
-    list.sort((a, b) => b.coins - a.coins);
+    // Sort descending by active score
+    list.sort((a, b) => b.score - a.score);
 
     // Assign dynamic rank position (#1, #2, #3...)
     displayPlayers = list.map((p, idx) => ({ ...p, rank: idx + 1 }));
@@ -184,12 +209,12 @@
   {/if}
 
   <!-- 1. Header Status Bar with Real-Time Indicator & Manual Refresh Button -->
-  <div class="flex items-center justify-between cyber-card px-3 py-2 border-2 border-amber-500/40 shadow-[0_0_12px_rgba(255,184,0,0.15)] chamfer-cut">
+  <div class="flex items-center justify-between cyber-card px-3 py-2 border-2 {$activeLeaderboardMode === 'elo' ? 'border-cyber-cyan/50 shadow-[0_0_12px_rgba(0,240,255,0.2)]' : 'border-amber-500/40 shadow-[0_0_12px_rgba(255,184,0,0.15)]'} chamfer-cut">
     <div class="flex items-center gap-2 min-w-0">
-      <span class="w-2.5 h-2.5 bg-amber-400 rounded-full animate-pulse shadow-[0_0_8px_rgba(255,184,0,0.9)] flex-shrink-0"></span>
+      <span class="w-2.5 h-2.5 {$activeLeaderboardMode === 'elo' ? 'bg-cyan-400 shadow-[0_0_8px_rgba(0,240,255,0.9)]' : 'bg-amber-400 shadow-[0_0_8px_rgba(255,184,0,0.9)]'} rounded-full animate-pulse flex-shrink-0"></span>
       <div class="truncate">
-        <span class="font-headline text-[11px] text-white uppercase font-black tracking-wider cyber-text-glow-gold block truncate">
-          TOP COIN MINERS // TANGA REYTINGI
+        <span class="font-headline text-[11px] text-white uppercase font-black tracking-wider {$activeLeaderboardMode === 'elo' ? 'cyber-text-glow-cyan' : 'cyber-text-glow-gold'} block truncate">
+          {$activeLeaderboardMode === 'elo' ? '1v1 TDM ARENA // GLOBAL ELO' : 'TOP COIN MINERS // TANGA REYTINGI'}
         </span>
       </div>
     </div>
@@ -207,11 +232,59 @@
       </button>
 
       <div class="flex items-center gap-1 text-slate-300 font-telemetry text-[10px]">
-        <span class="material-symbols-outlined text-[14px] text-amber-400">group</span>
+        <span class="material-symbols-outlined text-[14px] {$activeLeaderboardMode === 'elo' ? 'text-cyan-400' : 'text-amber-400'}">group</span>
         <span class="font-bold">{displayPlayers.length} {$t('participants_count') || 'ishtirokchi'}</span>
       </div>
     </div>
   </div>
+
+  <!-- Dual Mode Selector: Coin Tycoons vs 1v1 Arena ELO -->
+  <div class="grid grid-cols-2 gap-1.5 p-1 bg-cyber-void/80 border border-slate-700/80 rounded chamfer-cut-sm font-headline text-[10.5px] font-bold">
+    <button
+      type="button"
+      on:click={() => switchMode('coins')}
+      class="py-1.5 px-2 rounded-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer {$activeLeaderboardMode === 'coins' ? 'bg-amber-500 text-slate-950 font-black shadow-[0_0_10px_rgba(255,184,0,0.4)]' : 'text-slate-400 hover:text-slate-200'}"
+    >
+      <span>🪙</span>
+      <span>COIN MINERS</span>
+    </button>
+    <button
+      type="button"
+      on:click={() => switchMode('elo')}
+      class="py-1.5 px-2 rounded-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer {$activeLeaderboardMode === 'elo' ? 'bg-cyber-cyan text-slate-950 font-black shadow-[0_0_10px_rgba(0,240,255,0.4)]' : 'text-slate-400 hover:text-slate-200'}"
+    >
+      <span>⚔️</span>
+      <span>1v1 ARENA ELO</span>
+    </button>
+  </div>
+
+  {#if $activeLeaderboardMode === 'elo'}
+    <!-- Weapon Sub-filter for Arena ELO -->
+    <div class="flex items-center justify-center gap-2 py-1 px-2 bg-slate-900/60 border border-slate-800 rounded font-telemetry text-[9.5px]">
+      <span class="text-slate-400 font-bold uppercase">Qurol:</span>
+      <button
+        type="button"
+        on:click={() => switchWeapon('all')}
+        class="px-2 py-0.5 rounded transition-all cursor-pointer {selectedWeapon === 'all' ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/50' : 'text-slate-400 hover:text-slate-200'}"
+      >
+        UMUMIY
+      </button>
+      <button
+        type="button"
+        on:click={() => switchWeapon('m416')}
+        class="px-2 py-0.5 rounded transition-all cursor-pointer {selectedWeapon === 'm416' ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/50' : 'text-slate-400 hover:text-slate-200'}"
+      >
+        M416
+      </button>
+      <button
+        type="button"
+        on:click={() => switchWeapon('m24')}
+        class="px-2 py-0.5 rounded transition-all cursor-pointer {selectedWeapon === 'm24' ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/50' : 'text-slate-400 hover:text-slate-200'}"
+      >
+        M24
+      </button>
+    </div>
+  {/if}
 
   <!-- Loading Skeleton State (Only shown if initial load has no cached players) -->
   {#if $isLoadingLeaderboard && displayPlayers.length === 0}
@@ -277,11 +350,11 @@
               {/if}
             </div>
             <span class="font-telemetry text-[11px] text-cyber-cyan font-black mt-0.5 cyber-text-glow-cyan tracking-tight flex items-center gap-0.5">
-              <span>🪙</span>
-              <span>{top2.coins.toLocaleString()}</span>
+              <span>{$activeLeaderboardMode === 'elo' ? '⚔️' : '🪙'}</span>
+              <span>{$activeLeaderboardMode === 'elo' ? `${top2.score.toFixed(1)} PTS` : top2.coins.toLocaleString()}</span>
             </span>
             <div class="flex items-center justify-center gap-1 font-telemetry text-[8px] text-slate-300 uppercase mt-0.5 whitespace-nowrap max-w-full overflow-hidden">
-              <span class="text-cyber-cyan font-bold">FX COINS</span>
+              <span class="text-cyber-cyan font-bold">{$activeLeaderboardMode === 'elo' ? '1v1 MASTER' : 'FX COINS'}</span>
             </div>
           </div>
         </div>
@@ -308,11 +381,11 @@
               {/if}
             </div>
             <span class="font-telemetry text-[11px] sm:text-xs text-cyber-gold font-black mt-0.5 cyber-text-glow-gold tracking-tight flex items-center gap-0.5">
-              <span>🪙</span>
-              <span>{top1.coins.toLocaleString()}</span>
+              <span>{$activeLeaderboardMode === 'elo' ? '⚔️' : '🪙'}</span>
+              <span>{$activeLeaderboardMode === 'elo' ? `${top1.score.toFixed(1)} PTS` : top1.coins.toLocaleString()}</span>
             </span>
             <div class="flex items-center justify-center gap-1 font-telemetry text-[8px] text-slate-200 uppercase mt-0.5 whitespace-nowrap max-w-full overflow-hidden">
-              <span class="text-amber-300 font-bold">FX TYCOON</span>
+              <span class="text-amber-300 font-bold">{$activeLeaderboardMode === 'elo' ? 'ARENA CHAMPION' : 'FX TYCOON'}</span>
             </div>
           </div>
         </div>
@@ -339,11 +412,11 @@
               {/if}
             </div>
             <span class="font-telemetry text-[11px] text-amber-400 font-bold mt-0.5 tracking-tight flex items-center gap-0.5">
-              <span>🪙</span>
-              <span>{top3.coins.toLocaleString()}</span>
+              <span>{$activeLeaderboardMode === 'elo' ? '⚔️' : '🪙'}</span>
+              <span>{$activeLeaderboardMode === 'elo' ? `${top3.score.toFixed(1)} PTS` : top3.coins.toLocaleString()}</span>
             </span>
             <div class="flex items-center justify-center gap-1 font-telemetry text-[8px] text-slate-300 uppercase mt-0.5 whitespace-nowrap max-w-full overflow-hidden">
-              <span class="text-amber-400 font-bold">FX COINS</span>
+              <span class="text-amber-400 font-bold">{$activeLeaderboardMode === 'elo' ? 'GLADIATOR' : 'FX COINS'}</span>
             </div>
           </div>
         </div>
@@ -400,7 +473,7 @@
     <!-- Table Column Headers -->
     <div class="flex items-center justify-between px-2 text-[10px] font-telemetry text-slate-400 uppercase font-bold tracking-wider">
       <span># {$t('player') || 'O\'YINCHI'}</span>
-      <span>BALANS (FXC)</span>
+      <span>{$activeLeaderboardMode === 'elo' ? 'ARENA ELO (BALL)' : 'BALANS (FXC)'}</span>
     </div>
 
     <!-- Rows -->
@@ -438,14 +511,14 @@
             </div>
           </div>
 
-          <!-- Right: Coins -->
+          <!-- Right: Score (Coins or ELO) -->
           <div class="flex flex-col items-end flex-shrink-0">
-            <span class="font-telemetry text-[11px] font-bold tracking-wide {player.is_current_user ? 'text-amber-300 font-black cyber-text-glow-gold' : 'text-white'} flex items-center gap-1">
-              <span>🪙</span>
-              <span>{player.coins.toLocaleString()}</span>
+            <span class="font-telemetry text-[11px] font-bold tracking-wide {player.is_current_user ? 'text-cyan-300 font-black cyber-text-glow-cyan' : ($activeLeaderboardMode === 'elo' ? 'text-cyan-200' : 'text-amber-300')} flex items-center gap-1">
+              <span>{$activeLeaderboardMode === 'elo' ? '⚔️' : '🪙'}</span>
+              <span>{$activeLeaderboardMode === 'elo' ? player.score.toFixed(1) : player.coins.toLocaleString()}</span>
             </span>
             <span class="font-telemetry text-[8px] text-slate-400 font-medium mt-0.5">
-              FXC
+              {$activeLeaderboardMode === 'elo' ? 'PTS' : 'FXC'}
             </span>
           </div>
         </div>

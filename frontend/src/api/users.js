@@ -30,8 +30,8 @@ export async function updateUserProfile(telegramId, payload) {
   return res.data;
 }
 
-export async function getLeaderboard(limit = 100, fps = null, weapon = null) {
-  const params = { limit };
+export async function getLeaderboard(limit = 100, fps = null, weapon = null, type = 'coins') {
+  const params = { limit, type };
   if (fps && fps !== 'all' && fps !== 'barchasi') {
     params.fps = fps;
   }

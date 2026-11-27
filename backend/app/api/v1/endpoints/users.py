@@ -316,14 +316,16 @@ def invalidate_leaderboard_cache():
 @router.get("/leaderboard", response_model=List[LeaderboardUserResponse])
 async def get_leaderboard(
     limit: int = Query(100, ge=1, le=500),
-    fps: Optional[str] = Query(None, description="Optional filter"),
-    weapon: Optional[str] = Query(None, description="Optional filter (deprecated)"),
+    type: str = Query("coins", description="'coins' for Coin Tycoons or 'elo' for 1v1 Arena ELO"),
+    fps: Optional[str] = Query(None, description="Optional FPS filter"),
+    weapon: Optional[str] = Query(None, description="Optional weapon filter ('all', 'm416', 'm24')"),
     db: AsyncSession = Depends(get_db)
 ):
-    """Get top active players sorted by coins balance (Coin Tycoons Leaderboard)."""
+    """Get top active players sorted by coins balance (Coin Tycoons) or 1v1 ELO rating."""
     global _leaderboard_cache, _leaderboard_cache_ts, _ghost_setting_cached, _ghost_setting_ts
     now_ts = time.time()
-    if _leaderboard_cache is not None and (now_ts - _leaderboard_cache_ts < 3.0) and limit == 100:
+    cache_key = f"{type}:{weapon}:{limit}"
+    if type == "coins" and weapon is None and _leaderboard_cache is not None and (now_ts - _leaderboard_cache_ts < 3.0) and limit == 100:
         return _leaderboard_cache
 
     if not isinstance(limit, int):
@@ -352,12 +354,30 @@ async def get_leaderboard(
     if not show_ghosts:
         query = query.where(User.is_bot == False)
 
-    query = query.order_by(User.coins.desc()).limit(limit)
+    clean_wpn = (weapon or "").strip().lower()
+    if type == "elo":
+        if clean_wpn == "m24":
+            query = query.order_by(User.m24_elo.desc(), User.id.asc())
+        elif clean_wpn == "m416":
+            query = query.order_by(User.m416_elo.desc(), User.id.asc())
+        else:
+            query = query.order_by(User.elo_rating.desc(), User.id.asc())
+    else:
+        query = query.order_by(User.coins.desc(), User.id.asc())
+
+    query = query.limit(limit)
     result = await db.execute(query)
     users = result.scalars().all()
 
     leaderboard = []
     for idx, u in enumerate(users):
+        if clean_wpn == "m24":
+            player_elo = float(getattr(u, "m24_elo", None) or 1000.0)
+        elif clean_wpn == "m416":
+            player_elo = float(getattr(u, "m416_elo", None) or 1000.0)
+        else:
+            player_elo = float(getattr(u, "elo_rating", None) or 1000.0)
+
         leaderboard.append(
             LeaderboardUserResponse(
                 rank=idx + 1,
@@ -370,13 +390,14 @@ async def get_leaderboard(
                 coins=u.coins or 0,
                 server=u.server or "Yevropa",
                 device=u.device or "Telefon",
-                elo_rating=float(u.coins or 0),
+                elo_rating=player_elo,
                 is_bot=bool(getattr(u, "is_bot", False))
             )
         )
 
-    _leaderboard_cache = leaderboard
-    _leaderboard_cache_ts = now_ts
+    if type == "coins" and weapon is None and limit == 100:
+        _leaderboard_cache = leaderboard
+        _leaderboard_cache_ts = now_ts
     return leaderboard
 
 
