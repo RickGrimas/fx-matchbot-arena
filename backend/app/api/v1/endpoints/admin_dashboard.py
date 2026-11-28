@@ -27,6 +27,7 @@ from app.models.task import Task
 from app.schemas.admin import (
     SlideshowUpdateRequest,
     SystemRulesUpdateRequest,
+    OnboardingSettingsUpdateRequest,
     SubAdminCreateRequest,
     SubAdminUpdateRequest,
     SubAdminResponse
@@ -811,6 +812,137 @@ async def update_system_rules(
         ip_address=request.client.host if request.client else None
     )
     return {"status": "success", "rules": rules_dict}
+
+
+# --- 3B. Onboarding Questions Management ---
+DEFAULT_ONBOARDING_QUESTIONS = [
+    {
+        "step": 1,
+        "title": "PUBG Mobile ID raqamingizni kiriting:",
+        "title_uz": "PUBG Mobile ID raqamingizni kiriting:",
+        "field_name": "pubg_id",
+        "description": "10 xonali raqamli UID (namuna: 5192840192)",
+        "options": []
+    },
+    {
+        "step": 2,
+        "title": "O'yindagi nikneymingiz (In-game name):",
+        "title_uz": "O'yindagi nikneymingiz (In-game name):",
+        "field_name": "in_game_name",
+        "description": "O'yindagi rasmiy nikneymingiz (kamida 2 ta belgi)",
+        "options": []
+    },
+    {
+        "step": 3,
+        "title": "Qaysi serverda o'ynaysiz?",
+        "title_uz": "Qaysi serverda o'ynaysiz?",
+        "field_name": "server",
+        "description": "Eng past ping beruvchi asosiy mintaqa",
+        "options": [
+            {"label": "🇪🇺 YEVROPA (Europe)", "value": "Yevropa"},
+            {"label": "🇦🇪 YAQIN SHARQ (Middle East)", "value": "Yaqin Sharq"},
+            {"label": "🇸🇬 OSIYO (Asia)", "value": "Osiyo"}
+        ]
+    },
+    {
+        "step": 4,
+        "title": "Asosiy qurilmangiz / FPS imkoniyati?",
+        "title_uz": "Asosiy qurilmangiz / FPS imkoniyati?",
+        "field_name": "device",
+        "description": "Qurilmaning ekrandagi kadrlar yangilanish chastotasi",
+        "options": [
+            {"label": "⚡ 45 FPS (Kam quvvatli / Barqaror)", "value": "45 FPS"},
+            {"label": "🎮 60 FPS (Standart / Smooth)", "value": "60 FPS"},
+            {"label": "🔥 90 FPS (Ultra Smooth / Esports)", "value": "90 FPS"},
+            {"label": "🚀 120 FPS (Extreme / Flagship)", "value": "120 FPS"}
+        ]
+    },
+    {
+        "step": 5,
+        "title": "Jangovar uslubingiz va asosiy rolingiz?",
+        "title_uz": "Jangovar uslubingiz va asosiy rolingiz?",
+        "field_name": "play_style",
+        "description": "TDM 1v1 va turnirlardagi asosiy o'yin taktikangiz",
+        "options": [
+            {"label": "⚡ ASSAULTER (Shturm)", "value": "Assaulter"},
+            {"label": "🎯 SNIPER (Snayper)", "value": "Sniper"},
+            {"label": "🛡️ SUPPORT (Taktik)", "value": "Support"}
+        ]
+    }
+]
+
+
+@router.get("/onboarding-questions")
+async def get_onboarding_questions(db: AsyncSession = Depends(get_db)):
+    """Get onboarding question list for Admin Dashboard."""
+    stmt = select(SystemSetting).where(SystemSetting.key == "onboarding_questions")
+    res = await db.execute(stmt)
+    setting = res.scalar_one_or_none()
+    if not setting or not setting.value_json:
+        return {"questions": DEFAULT_ONBOARDING_QUESTIONS}
+    try:
+        raw_questions = json.loads(setting.value_json)
+        if not raw_questions:
+            return {"questions": DEFAULT_ONBOARDING_QUESTIONS}
+        normalized = []
+        for idx, q in enumerate(raw_questions):
+            title = q.get("title") or q.get("title_uz") or f"Savol #{idx + 1}"
+            normalized.append({
+                "step": int(q.get("step") or (idx + 1)),
+                "title": title,
+                "title_uz": title,
+                "field_name": q.get("field_name") or f"field_{idx + 1}",
+                "description": q.get("description") or "",
+                "options": q.get("options") or []
+            })
+        return {"questions": normalized}
+    except Exception:
+        return {"questions": DEFAULT_ONBOARDING_QUESTIONS}
+
+
+@router.put("/onboarding-questions")
+async def update_onboarding_questions(
+    data: OnboardingSettingsUpdateRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    admin: AdminUser = Depends(require_permission("can_manage_onboarding"))
+):
+    """Update onboarding question list."""
+    q_data = []
+    for idx, q in enumerate(data.questions):
+        dumped = q.model_dump()
+        title = dumped.get("title") or dumped.get("title_uz") or f"Savol #{idx + 1}"
+        dumped["step"] = idx + 1
+        dumped["title"] = title
+        dumped["title_uz"] = title
+        q_data.append(dumped)
+
+    stmt = select(SystemSetting).where(SystemSetting.key == "onboarding_questions")
+    res = await db.execute(stmt)
+    setting = res.scalar_one_or_none()
+
+    if setting:
+        setting.value_json = json.dumps(q_data, ensure_ascii=False)
+        setting.updated_by = admin.username or str(admin.telegram_id)
+    else:
+        setting = SystemSetting(
+            key="onboarding_questions",
+            value_json=json.dumps(q_data, ensure_ascii=False),
+            updated_by=admin.username or str(admin.telegram_id)
+        )
+        db.add(setting)
+
+    await db.commit()
+    await log_admin_action(
+        db,
+        action="UPDATE_ONBOARDING",
+        target="Onboarding Questions",
+        details=f"{len(q_data)} ta onboarding savoli yangilandi",
+        admin_id=admin.id,
+        admin_name=admin.full_name or admin.username,
+        ip_address=request.client.host if request.client else None
+    )
+    return {"status": "success", "message": "Onboarding savollari muvaffaqiyatli saqlandi", "questions": q_data}
 
 
 # --- 4. Sub-Admin & Super Admin Management ---

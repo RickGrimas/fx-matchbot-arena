@@ -51,6 +51,9 @@ class AdminUser(Base):
             # Compatibility for match management and dispute resolution
             if perm_key in ("can_manage_matches", "can_view_matches", "can_resolve_disputes") and p.permission_key in ("can_manage_matches", "can_view_matches", "can_resolve_disputes"):
                 return True
+            # Compatibility for onboarding management
+            if perm_key == "can_manage_onboarding" and p.permission_key in ("can_manage_onboarding", "can_manage_rules", "*"):
+                return True
         return False
 
     def __repr__(self) -> str:

@@ -48,6 +48,8 @@
       activeSubTab = 'stats';
     } else if (activeSubTab === 'rules' && !hasPermission('can_manage_rules')) {
       activeSubTab = 'stats';
+    } else if (activeSubTab === 'onboarding' && !hasPermission('can_manage_onboarding')) {
+      activeSubTab = 'stats';
     }
   }
 
@@ -196,6 +198,16 @@
       badge: "3 tilda",
       badgeColor: 'amber'
     }] : []),
+    ...((!$isSubAdmin || hasPermission('can_manage_onboarding')) ? [{
+      id: 'onboarding',
+      title: `Onboarding Savollari (${onboardingQuestions.length || 5})`,
+      shortTitle: "Onboarding",
+      desc: "Yangi o'yinchilar anketa savollari va variantlari",
+      icon: 'sliders',
+      emoji: '❓',
+      badge: `${onboardingQuestions.length || 5} ta savol`,
+      badgeColor: 'rose'
+    }] : []),
     ...((!$isSubAdmin && hasPermission('can_manage_subadmins')) ? [
       {
         id: 'subadmins',
@@ -295,6 +307,12 @@
   // Rules state
   let rules = { rules_uz: '', rules_ru: '', rules_en: '' };
   let isSavingRules = false;
+
+  // Onboarding state
+  let onboardingQuestions = [];
+  let isSavingQuestions = false;
+  let isOnboardingLocked = true; // Locked by default (Read-only view)
+  let backupOnboardingQuestions = [];
 
   // Subadmins state
   let subadmins = [];
@@ -405,6 +423,9 @@
     }
     if (!$isSubAdmin || hasPermission('can_manage_rules')) {
       await loadRules();
+    }
+    if (!$isSubAdmin || hasPermission('can_manage_onboarding')) {
+      await loadOnboarding();
     }
     if (!$isSubAdmin && hasPermission('can_manage_subadmins')) {
       await loadSubadmins();
@@ -634,6 +655,121 @@
       alert("Xatolik: " + e.message);
     } finally {
       isSavingRules = false;
+    }
+  }
+
+  // ==================== ONBOARDING QUESTIONS FUNCTIONS ====================
+  async function loadOnboarding() {
+    try {
+      const res = await adminFetch('/admin/dashboard/onboarding-questions');
+      if (res.ok) {
+        const data = await res.json();
+        onboardingQuestions = (data.questions || []).map(q => ({
+          ...q,
+          title: q.title || q.title_uz || '',
+          title_uz: q.title || q.title_uz || '',
+          description: q.description || '',
+          options: q.options || []
+        }));
+        backupOnboardingQuestions = JSON.parse(JSON.stringify(onboardingQuestions));
+      }
+    } catch (e) {}
+  }
+
+  function startEditingOnboarding() {
+    backupOnboardingQuestions = JSON.parse(JSON.stringify(onboardingQuestions));
+    isOnboardingLocked = false;
+  }
+
+  function cancelEditingOnboarding() {
+    onboardingQuestions = JSON.parse(JSON.stringify(backupOnboardingQuestions));
+    isOnboardingLocked = true;
+  }
+
+  function addNewQuestion() {
+    const nextStep = onboardingQuestions.length + 1;
+    onboardingQuestions = [
+      ...onboardingQuestions,
+      {
+        step: nextStep,
+        title: '',
+        title_uz: '',
+        field_name: `custom_field_${nextStep}`,
+        description: '',
+        options: []
+      }
+    ];
+  }
+
+  function removeQuestion(index) {
+    if (confirm(`Haqiqatan ham #${index + 1}-savolni o'chirmoqchimisiz?`)) {
+      onboardingQuestions = onboardingQuestions.filter((_, i) => i !== index).map((q, idx) => ({
+        ...q,
+        step: idx + 1
+      }));
+    }
+  }
+
+  function addOptionToQuestion(qIndex) {
+    const q = onboardingQuestions[qIndex];
+    if (!q.options) q.options = [];
+    const optNum = q.options.length + 1;
+    q.options = [...q.options, { label: `Variant ${optNum}`, value: `Variant ${optNum}` }];
+    onboardingQuestions = [...onboardingQuestions];
+  }
+
+  function removeOptionFromQuestion(qIndex, optIndex) {
+    const q = onboardingQuestions[qIndex];
+    q.options = q.options.filter((_, i) => i !== optIndex);
+    onboardingQuestions = [...onboardingQuestions];
+  }
+
+  async function saveOnboarding() {
+    for (let i = 0; i < onboardingQuestions.length; i++) {
+      if (!onboardingQuestions[i].title || !onboardingQuestions[i].title.trim()) {
+        alert(`Iltimos, #${i + 1}-savol matnini kiriting!`);
+        return;
+      }
+    }
+
+    isSavingQuestions = true;
+    try {
+      const payloadQuestions = onboardingQuestions.map((q, idx) => ({
+        step: idx + 1,
+        title: q.title.trim(),
+        title_uz: q.title.trim(),
+        field_name: q.field_name || `field_${idx + 1}`,
+        description: q.description || '',
+        options: q.options || []
+      }));
+
+      const res = await adminFetch('/admin/dashboard/onboarding-questions', {
+        method: 'PUT',
+        body: JSON.stringify({ questions: payloadQuestions })
+      });
+
+      if (res.ok) {
+        onboardingQuestions = payloadQuestions;
+        backupOnboardingQuestions = JSON.parse(JSON.stringify(payloadQuestions));
+        isOnboardingLocked = true;
+
+        if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
+          try {
+            const bc = new BroadcastChannel('fxtdm_onboarding');
+            bc.postMessage({ type: 'ONBOARDING_UPDATED' });
+            bc.close();
+          } catch (err) {}
+        }
+
+        alert("✅ Onboarding savollari muvaffaqiyatli saqlandi va sozlamalar bloklandi!");
+      } else {
+        const err = await res.json();
+        alert("Xatolik: " + (err.detail || "Saqlashda xatolik yuz berdi"));
+      }
+    } catch (e) {
+      alert("Xatolik: " + e.message);
+    } finally {
+      isSavingQuestions = false;
     }
   }
 
@@ -2359,6 +2495,231 @@
           <label for="rules-en-text" class="block text-[10px] font-mono text-rose-400 font-bold mb-1">🇬🇧 ENGLISH RULES</label>
           <textarea id="rules-en-text" rows="4" bind:value={rules.rules_en} class="w-full p-2 bg-cyber-void border border-slate-700 rounded-lg text-xs font-mono text-slate-200 focus:border-rose-500 focus:outline-none"></textarea>
         </div>
+      </div>
+    </div>
+
+  <!-- ======================================================== -->
+  <!-- 7. ACTIVE MODULE VIEW: ONBOARDING SAVOLLARI              -->
+  <!-- ======================================================== -->
+  {:else if activeSubTab === 'onboarding' && (!$isSubAdmin || hasPermission('can_manage_onboarding'))}
+    <div class="p-3 rounded-xl bg-cyber-bunker/90 border border-rose-500/20 space-y-2.5 font-mono shadow-sm">
+      <!-- Section Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-800">
+        <div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <h3 class="font-headline font-bold text-xs sm:text-sm tracking-wider text-slate-100 flex items-center gap-1.5">
+              <AdminIcon name="sliders" size={14} color="#f43f5e" />
+              <span>ONBOARDING SAVOLLARI ({onboardingQuestions.length || 5})</span>
+            </h3>
+            {#if isOnboardingLocked}
+              <span class="px-1.5 py-0.2 rounded bg-amber-500/10 text-amber-400 border border-amber-500/30 text-[9px] font-mono font-bold">
+                🔒 QULFLANGAN
+              </span>
+            {:else}
+              <span class="px-1.5 py-0.2 rounded bg-rose-500/15 text-rose-400 border border-rose-500/30 text-[9px] font-mono font-bold animate-pulse">
+                ✏️ TAHRIRLASH REJIMI
+              </span>
+            {/if}
+          </div>
+          <p class="text-[9px] font-mono text-slate-400 mt-0.5">
+            Yangi o'yinchilar Mini App ga birinchi kirganda beriladigan anketa savollari
+          </p>
+        </div>
+
+        <div class="flex items-center gap-1.5 flex-wrap">
+          {#if isOnboardingLocked}
+            <button
+              type="button"
+              on:click={startEditingOnboarding}
+              class="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-headline font-black transition-all active:scale-95 shadow-neon-red flex items-center gap-1 cursor-pointer"
+            >
+              <span>✏️ Tahrirlash</span>
+            </button>
+          {:else}
+            <button
+              type="button"
+              on:click={addNewQuestion}
+              class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-rose-300 text-[10px] font-headline font-bold border border-slate-700 transition-all active:scale-95 flex items-center gap-1 cursor-pointer"
+            >
+              <span>➕ Yangi Savol</span>
+            </button>
+            <button
+              type="button"
+              on:click={saveOnboarding}
+              disabled={isSavingQuestions}
+              class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-headline font-black transition-all active:scale-95 flex items-center gap-1 cursor-pointer disabled:opacity-50"
+            >
+              {#if isSavingQuestions}
+                <span class="w-2.5 h-2.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                <span>Saqlanmoqda...</span>
+              {:else}
+                <span>💾 Saqlash & Bloklash</span>
+              {/if}
+            </button>
+            <button
+              type="button"
+              on:click={cancelEditingOnboarding}
+              class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-mono font-bold transition-all cursor-pointer"
+            >
+              Bekor qilish
+            </button>
+          {/if}
+        </div>
+      </div>
+
+      <!-- Question Cards List -->
+      <div class="space-y-2">
+        {#if onboardingQuestions.length === 0}
+          <div class="text-center py-5 text-slate-500 font-mono text-xs">
+            Hozircha savollar mavjud emas.
+          </div>
+        {/if}
+
+        {#each onboardingQuestions as q, idx}
+          {#if isOnboardingLocked}
+            <!-- LOCKED (Read-Only) VIEW CARD -->
+            <div class="p-2.5 rounded-xl bg-cyber-void border border-slate-800 hover:border-slate-700 transition-colors space-y-1.5">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="w-5 h-5 rounded bg-rose-500/20 text-rose-400 border border-rose-500/40 text-[10px] font-bold flex items-center justify-center">
+                    #{idx + 1}
+                  </span>
+                  <span class="font-headline text-xs font-bold text-white">
+                    {q.title}
+                  </span>
+                </div>
+                <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-slate-800/80 text-slate-400 border border-slate-700/60">
+                  {q.field_name}
+                </span>
+              </div>
+
+              {#if q.description}
+                <p class="text-[10px] font-mono text-slate-400 pl-7">
+                  {q.description}
+                </p>
+              {/if}
+
+              {#if q.options && q.options.length > 0}
+                <div class="pl-7 pt-1 flex items-center gap-1.5 flex-wrap">
+                  {#each q.options as opt}
+                    <span class="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-[9.5px] font-mono text-slate-300">
+                      {opt.label}
+                    </span>
+                  {/each}
+                </div>
+              {:else}
+                <div class="pl-7 text-[9px] font-mono text-slate-500 italic">
+                  Erkin matn kiritish (input)
+                </div>
+              {/if}
+            </div>
+          {:else}
+            <!-- EDITABLE VIEW CARD -->
+            <div class="p-3 rounded-xl bg-cyber-void border border-rose-500/40 space-y-2 relative shadow-md">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-1.5 border-b border-slate-800">
+                <div class="flex items-center gap-2">
+                  <span class="w-5 h-5 rounded bg-rose-600 text-white text-[10px] font-headline font-bold flex items-center justify-center">
+                    #{idx + 1}
+                  </span>
+                  <div class="flex items-center gap-1.5 text-xs font-mono">
+                    <span class="text-slate-400 font-bold">Field:</span>
+                    <input
+                      type="text"
+                      bind:value={q.field_name}
+                      placeholder="masalan: pubg_id"
+                      class="px-1.5 py-0.5 bg-slate-900 border border-slate-700 rounded text-xs font-mono text-rose-400 font-bold focus:border-rose-500 focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  on:click={() => removeQuestion(idx)}
+                  class="px-2 py-0.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 text-[9px] font-mono font-bold flex items-center gap-1 transition-colors self-start sm:self-auto cursor-pointer"
+                >
+                  <span>🗑️ O'chirish</span>
+                </button>
+              </div>
+
+              <!-- Question Text Input -->
+              <div>
+                <label for="onb-title-{idx}" class="block text-[10px] font-headline font-bold text-rose-400 mb-0.5">
+                  Savol matni:
+                </label>
+                <input
+                  id="onb-title-{idx}"
+                  type="text"
+                  bind:value={q.title}
+                  placeholder="Savol matnini kiriting..."
+                  class="w-full px-2.5 py-1.5 bg-slate-900 text-white font-bold text-xs rounded-lg border border-rose-500/50 focus:border-rose-500 focus:outline-none"
+                />
+              </div>
+
+              <!-- Question Description -->
+              <div>
+                <label for="onb-desc-{idx}" class="block text-[9px] font-mono text-slate-400 mb-0.5">
+                  Qisqa izoh (ixtiyoriy):
+                </label>
+                <input
+                  id="onb-desc-{idx}"
+                  type="text"
+                  bind:value={q.description}
+                  placeholder="Masalan: 10 xonali UID..."
+                  class="w-full px-2 py-1 bg-slate-900 border border-slate-700 text-slate-200 text-xs font-mono rounded-lg focus:border-rose-500 focus:outline-none"
+                />
+              </div>
+
+              <!-- Question Options Editor -->
+              <div class="pt-1 border-t border-slate-800/80">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-[10px] font-mono text-slate-400 font-bold">
+                    Variantlar ({q.options?.length || 0}):
+                  </span>
+                  <button
+                    type="button"
+                    on:click={() => addOptionToQuestion(idx)}
+                    class="px-1.5 py-0.2 rounded bg-slate-800 hover:bg-slate-700 text-rose-300 text-[9px] font-mono font-bold border border-slate-700 flex items-center gap-0.5 transition-colors cursor-pointer"
+                  >
+                    <span>➕ Variant</span>
+                  </button>
+                </div>
+
+                {#if q.options && q.options.length > 0}
+                  <div class="space-y-1">
+                    {#each q.options as opt, optIdx}
+                      <div class="flex items-center gap-1.5">
+                        <input
+                          type="text"
+                          bind:value={opt.label}
+                          placeholder="Variant nomi"
+                          class="flex-1 px-2 py-0.5 bg-slate-900 border border-slate-700 rounded text-xs font-mono text-slate-200 focus:border-rose-500 focus:outline-none"
+                        />
+                        <input
+                          type="text"
+                          bind:value={opt.value}
+                          placeholder="Qiymati"
+                          class="w-24 px-2 py-0.5 bg-slate-900 border border-slate-700 rounded text-xs font-mono text-slate-400 focus:border-rose-500 focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          on:click={() => removeOptionFromQuestion(idx, optIdx)}
+                          class="p-1 rounded bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 text-[9px] transition-colors cursor-pointer"
+                          title="Variantni o'chirish"
+                        >
+                          ❌
+                        </button>
+                      </div>
+                    {/each}
+                  </div>
+                {:else}
+                  <span class="text-[9px] font-mono text-slate-500 italic">
+                    Variantlar yo'q (erkin matn kiritish).
+                  </span>
+                {/if}
+              </div>
+            </div>
+          {/if}
+        {/each}
       </div>
     </div>
 

@@ -404,6 +404,14 @@ async def get_leaderboard(
 DEFAULT_ONBOARDING_QUESTIONS = [
     {
         "step": 1,
+        "title": "PUBG Mobile ID raqamingizni kiriting:",
+        "title_uz": "PUBG Mobile ID raqamingizni kiriting:",
+        "field_name": "pubg_id",
+        "description": "10 xonali raqamli UID (namuna: 5192840192)",
+        "options": []
+    },
+    {
+        "step": 2,
         "title": "O'yindagi nikneymingiz (In-game name):",
         "title_uz": "O'yindagi nikneymingiz (In-game name):",
         "field_name": "in_game_name",
@@ -411,12 +419,41 @@ DEFAULT_ONBOARDING_QUESTIONS = [
         "options": []
     },
     {
-        "step": 2,
-        "title": "PUBG Mobile ID raqamingizni kiriting:",
-        "title_uz": "PUBG Mobile ID raqamingizni kiriting:",
-        "field_name": "pubg_id",
-        "description": "Raqamli PUBG UID (namuna: 5192840192)",
-        "options": []
+        "step": 3,
+        "title": "Qaysi serverda o'ynaysiz?",
+        "title_uz": "Qaysi serverda o'ynaysiz?",
+        "field_name": "server",
+        "description": "Eng past ping beruvchi asosiy mintaqa",
+        "options": [
+            {"label": "🇪🇺 YEVROPA (Europe)", "value": "Yevropa"},
+            {"label": "🇦🇪 YAQIN SHARQ (Middle East)", "value": "Yaqin Sharq"},
+            {"label": "🇸🇬 OSIYO (Asia)", "value": "Osiyo"}
+        ]
+    },
+    {
+        "step": 4,
+        "title": "Asosiy qurilmangiz / FPS imkoniyati?",
+        "title_uz": "Asosiy qurilmangiz / FPS imkoniyati?",
+        "field_name": "device",
+        "description": "Qurilmaning ekrandagi kadrlar yangilanish chastotasi",
+        "options": [
+            {"label": "⚡ 45 FPS (Kam quvvatli / Barqaror)", "value": "45 FPS"},
+            {"label": "🎮 60 FPS (Standart / Smooth)", "value": "60 FPS"},
+            {"label": "🔥 90 FPS (Ultra Smooth / Esports)", "value": "90 FPS"},
+            {"label": "🚀 120 FPS (Extreme / Flagship)", "value": "120 FPS"}
+        ]
+    },
+    {
+        "step": 5,
+        "title": "Jangovar uslubingiz va asosiy rolingiz?",
+        "title_uz": "Jangovar uslubingiz va asosiy rolingiz?",
+        "field_name": "play_style",
+        "description": "TDM 1v1 va turnirlardagi asosiy o'yin taktikangiz",
+        "options": [
+            {"label": "⚡ ASSAULTER (Shturm)", "value": "Assaulter"},
+            {"label": "🎯 SNIPER (Snayper)", "value": "Sniper"},
+            {"label": "🛡️ SUPPORT (Taktik)", "value": "Support"}
+        ]
     }
 ]
 
